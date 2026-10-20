@@ -34,6 +34,14 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, UU
     @Query("select p from PurchaseOrder p where p.id = :id")
     Optional<PurchaseOrder> findByIdForUpdate(UUID id);
 
+    long countByStatusIn(java.util.Collection<com.pos.purchasing.entity.PurchaseOrderStatus> statuses);
+
+    /** Orders still awaiting goods, soonest expected delivery first (undated orders last). */
+    @Query("select p from PurchaseOrder p join fetch p.supplier where p.status in :statuses "
+            + "order by case when p.expectedDeliveryDate is null then 1 else 0 end, p.expectedDeliveryDate asc, p.createdAt asc")
+    java.util.List<PurchaseOrder> findAwaitingGoods(
+            java.util.Collection<com.pos.purchasing.entity.PurchaseOrderStatus> statuses, Pageable pageable);
+
     @Query(value = "select nextval('purchase_order_number_seq')", nativeQuery = true)
     long nextPoSequence();
 }

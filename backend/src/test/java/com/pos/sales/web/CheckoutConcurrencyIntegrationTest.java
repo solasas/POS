@@ -288,7 +288,7 @@ class CheckoutConcurrencyIntegrationTest {
         // stock arrives, the cashier retries the very same attempt
         mockMvc.perform(post("/api/inventory/adjustments").header("Authorization", managerAuth)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"productId\":\"%s\",\"quantityChange\":3,\"reason\":\"Delivery\"}".formatted(p.getId())))
+                        .content("{\"productId\":\"%s\",\"reasonCode\":\"FOUND\",\"quantityChange\":3,\"note\":\"Delivery\",\"confirmed\":true}".formatted(p.getId())))
                 .andExpect(status().isCreated());
         client.checkout(auth, key, json).andExpect(status().isCreated());
 

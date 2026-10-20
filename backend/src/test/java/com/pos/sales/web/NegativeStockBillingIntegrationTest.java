@@ -238,7 +238,7 @@ class NegativeStockBillingIntegrationTest {
 
         mockMvc.perform(post("/api/inventory/adjustments").header("Authorization", managerAuth)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"productId\":\"%s\",\"quantityChange\":10,\"reason\":\"Delivery\"}".formatted(p.getId())))
+                        .content("{\"productId\":\"%s\",\"reasonCode\":\"FOUND\",\"quantityChange\":10,\"note\":\"Delivery\",\"confirmed\":true}".formatted(p.getId())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.stockBefore", equalTo(-2.0)))
                 .andExpect(jsonPath("$.stockAfter", equalTo(8.0)));
@@ -270,7 +270,7 @@ class NegativeStockBillingIntegrationTest {
     @Test
     void manualAdjustmentsBelowZeroFollowTheSwitchToo() throws Exception {
         Product p = fixtures.product("4.00", "2");
-        String shrink = "{\"productId\":\"%s\",\"quantityChange\":-5,\"reason\":\"Shrinkage\"}".formatted(p.getId());
+        String shrink = "{\"productId\":\"%s\",\"reasonCode\":\"DAMAGED\",\"quantityChange\":-5,\"note\":\"Shrinkage\",\"confirmed\":true}".formatted(p.getId());
 
         mockMvc.perform(post("/api/inventory/adjustments").header("Authorization", managerAuth)
                         .contentType(MediaType.APPLICATION_JSON).content(shrink))

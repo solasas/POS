@@ -28,6 +28,9 @@ public interface GoodsReceiptRepository extends JpaRepository<GoodsReceipt, UUID
     @Query("select r from GoodsReceipt r where r.purchaseOrder.id = :purchaseOrderId order by r.receivedAt desc, r.id desc")
     List<GoodsReceipt> findAllDetailedByPurchaseOrderId(UUID purchaseOrderId);
 
+    @Query("select r from GoodsReceipt r join fetch r.purchaseOrder join fetch r.supplier order by r.receivedAt desc, r.id desc")
+    List<GoodsReceipt> findRecent(org.springframework.data.domain.Pageable pageable);
+
     @Query(value = "select nextval('goods_receipt_number_seq')", nativeQuery = true)
     long nextReceiptSequence();
 }

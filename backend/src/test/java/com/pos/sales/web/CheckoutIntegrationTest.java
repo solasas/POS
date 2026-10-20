@@ -543,23 +543,23 @@ class CheckoutIntegrationTest {
 
         mockMvc.perform(post("/api/inventory/adjustments").header("Authorization", managerAuth)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"productId\":\"%s\",\"quantityChange\":12,\"reason\":\"Delivery\"}".formatted(p.getId())))
+                        .content("{\"productId\":\"%s\",\"reasonCode\":\"FOUND\",\"quantityChange\":12,\"note\":\"Delivery\",\"confirmed\":true}".formatted(p.getId())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.movementType", equalTo("ADJUSTMENT")))
                 .andExpect(jsonPath("$.stockBefore", equalTo(0.0)))
                 .andExpect(jsonPath("$.stockAfter", equalTo(12.0)));
         mockMvc.perform(post("/api/inventory/adjustments").header("Authorization", managerAuth)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"productId\":\"%s\",\"quantityChange\":-13,\"reason\":\"Damage\"}".formatted(p.getId())))
+                        .content("{\"productId\":\"%s\",\"reasonCode\":\"DAMAGED\",\"quantityChange\":-13,\"note\":\"Damage\",\"confirmed\":true}".formatted(p.getId())))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code", equalTo("INSUFFICIENT_STOCK")));
         mockMvc.perform(post("/api/inventory/adjustments").header("Authorization", managerAuth)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"productId\":\"%s\",\"quantityChange\":1.5,\"reason\":\"Half\"}".formatted(p.getId())))
+                        .content("{\"productId\":\"%s\",\"reasonCode\":\"FOUND\",\"quantityChange\":1.5,\"note\":\"Half\",\"confirmed\":true}".formatted(p.getId())))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(post("/api/inventory/adjustments").header("Authorization", managerAuth)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"productId\":\"%s\",\"quantityChange\":1,\"reason\":\" \"}".formatted(p.getId())))
+                        .content("{\"productId\":\"%s\",\"reasonCode\":\"OTHER\",\"quantityChange\":1,\"note\":\" \",\"confirmed\":true}".formatted(p.getId())))
                 .andExpect(status().isBadRequest());
 
         assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("12");
@@ -572,11 +572,11 @@ class CheckoutIntegrationTest {
 
         mockMvc.perform(post("/api/inventory/adjustments").header("Authorization", cashierAuth)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"productId\":\"%s\",\"quantityChange\":100,\"reason\":\"Nice try\"}".formatted(p.getId())))
+                        .content("{\"productId\":\"%s\",\"reasonCode\":\"FOUND\",\"quantityChange\":100,\"note\":\"Nice try\",\"confirmed\":true}".formatted(p.getId())))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/inventory/transactions").header("Authorization", cashierAuth))
+        mockMvc.perform(get("/api/inventory/movements").header("Authorization", cashierAuth))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/inventory/transactions").param("productId", p.getId().toString())
+        mockMvc.perform(get("/api/inventory/movements").param("productId", p.getId().toString())
                         .header("Authorization", managerAuth))
                 .andExpect(status().isOk());
         assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("3");
