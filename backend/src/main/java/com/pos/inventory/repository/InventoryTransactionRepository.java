@@ -12,4 +12,6 @@ public interface InventoryTransactionRepository
         extends JpaRepository<InventoryTransaction, UUID>, JpaSpecificationExecutor<InventoryTransaction> {
 
     List<InventoryTransaction> findAllBySaleIdOrderByCreatedAtAsc(UUID saleId);
+
+    List<InventoryTransaction> findAllByGoodsReceiptIdOrderByCreatedAtAsc(UUID goodsReceiptId);
 }
