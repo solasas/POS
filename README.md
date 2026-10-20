@@ -4,6 +4,7 @@ Supermarket point-of-sale and inventory management.
 
 - **Milestone 1** — project foundation, authentication with roles, validated product catalog.
 - **Milestone 2** — cashier checkout, server-side pricing, transaction-safe inventory, receipts, sales history.
+- **Milestone 3** — suppliers, purchase orders, partial goods receiving, reason-coded stock adjustments, inventory overview and movement history.
 
 - `backend/` — Spring Boot 3.5 (Java 21, Maven) REST API, PostgreSQL + Flyway
 - `frontend/` — React 19 + TypeScript + Vite + Tailwind CSS
@@ -122,8 +123,18 @@ Interactive docs: `/swagger-ui.html`. List endpoints return
 | GET | `/api/sales/receipt/{saleNumber}` | CASHIER* | Receipt data (store details + stored sale) |
 | GET | `/api/settings` | CASHIER | Store settings (currently `allowNegativeStock`) |
 | PUT | `/api/settings` | MANAGER | Change store settings; audited |
-| POST | `/api/inventory/adjustments` | MANAGER | Receive or correct stock; reason required |
-| GET | `/api/inventory/transactions` | MANAGER | Inventory ledger, newest first (`productId`, `saleId`) |
+| POST | `/api/inventory/adjustments` | MANAGER | Reason-coded adjustment (`quantityChange` **or** `countedQuantity`, `confirmed: true`) |
+| GET | `/api/inventory` | MANAGER | Stock table: on hand, status, on-order, latest movement (filters, sort, paging) |
+| GET | `/api/inventory/summary` | MANAGER | Dashboard figures: counts, units on hand, outstanding orders, recent movements |
+| GET | `/api/inventory/movements` | MANAGER | Unified ledger (`productId`, `sku`, `type`, `reference`, `from`, `to`) |
+| GET | `/api/inventory/movements/{id}` | MANAGER | One movement with its related sale / receipt / PO |
+| GET/POST/PUT | `/api/suppliers`, `/api/suppliers/{id}` | MANAGER | Suppliers (code unique, case-insensitive); no hard delete |
+| PATCH | `/api/suppliers/{id}/status` | MANAGER | Activate / deactivate |
+| GET | `/api/purchase-orders`, `/api/suppliers/{id}/purchase-orders`, `/api/purchase-orders/{id}` | MANAGER | List / detail |
+| POST/PUT | `/api/purchase-orders`, `/api/purchase-orders/{id}` | MANAGER | Create / edit a **DRAFT** only |
+| POST | `/api/purchase-orders/{id}/approve`, `/cancel` | MANAGER | DRAFT → APPROVED; cancel only before anything is received |
+| POST | `/api/purchase-orders/{id}/receipts` | MANAGER | Record a delivery. **Requires `Idempotency-Key`**; replay returns 200 + `Idempotent-Replay: true` |
+| GET | `/api/purchase-orders/{id}/receipts`, `/api/goods-receipts/{id}` | MANAGER | Immutable receipts |
 | GET | `/api/health` | public | Liveness |
 
 \* Cashiers can only open their own sales; another cashier's sale returns 404. Managers and admins can open any.
@@ -342,6 +353,7 @@ Hibernate is set to `ddl-auto: validate`, so it never changes the schema. Money 
 | V18 | Case-insensitive unique SKU index |
 | V19 | Sales model: `sales` / `sale_items` / `payments` with immutable snapshots, sale-number sequence, idempotency key, append-only `inventory_transactions` ledger, immutability triggers |
 | V21 | `sale_items.unit_cost`: cost price snapshot per sale line, back-filled for existing sales |
+| V22 | Milestone 3: suppliers, purchase orders/items, goods receipts/items, number sequences, ledger links (`goods_receipt_id`, `purchase_order_id`, `reason_code`, `movement_no`), `PURCHASE_RECEIPT` movement type, immutability and PO-freeze triggers |
 | V20 | `app_settings` table (the out-of-stock billing switch, default off); drops the non-negative stock constraints |
 
 Never edit an applied migration; add a new `V<n>__*.sql`. V17 enables the `pg_trgm`
@@ -358,13 +370,17 @@ cd backend && ./mvnw test
 cd frontend && npm test && npm run typecheck && npm run lint
 ```
 
-Results of the last full run (Milestone 2 sign-off):
+Results of the last full run (Milestone 3):
 
 | Suite | Result |
 |---|---|
-| Backend `./mvnw test` | **134 passed**, 0 failed |
-| Frontend `npm test` | **82 passed**, 0 failed (11 files) |
-| Frontend `tsc --noEmit`, `oxlint`, `vite build` | clean |
+| Backend `./mvnw test` | **212 passed**, 0 failed |
+| Frontend `npm test` | **107 passed**, 0 failed (16 files) |
+| Frontend `tsc --noEmit`, `vite build` | clean; `oxlint` 0 errors, 3 warnings (2 react-hook-form `watch`, 1 fast-refresh export) |
+
+Milestone 3 backend coverage: suppliers, PO lifecycle and DB freeze triggers, receiving rules (partial,
+rejected, over-receipt), atomic rollback with faults injected inside PostgreSQL, parallel receiving and
+idempotency on real PostgreSQL (mutation-checked), adjustments and the inventory/movement queries.
 
 What the backend suite covers beyond Milestone 1: pricing/rounding (9 unit tests), checkout rules
 and totals (25), atomic rollback with faults injected inside PostgreSQL (3), concurrency and
@@ -378,6 +394,31 @@ Also verified by hand in a browser against the Docker stack: unknown-barcode fee
 scan raising quantity, short-cash blocking, a completed cash sale (stock 20 → 18 exactly once,
 ledger entry, snapshot and payment rows), the receipt page, and the sales history list. Print
 output itself (the browser print dialog / a physical thermal printer) was **not** exercised.
+
+## Purchasing, receiving and stock control (Milestone 3)
+
+**Workflow.** Suppliers → purchase order (DRAFT, editable) → approve (terms and lines freeze, enforced
+by a database trigger) → receive goods, possibly in several deliveries → RECEIVED. A PO moves
+APPROVED → PARTIALLY_RECEIVED → RECEIVED as accepted quantity reaches the ordered quantity; it can be
+cancelled only while nothing has been received. All purchasing and stock-control screens are
+MANAGER and above, in the API and the UI.
+
+**Receiving.** Each line records delivered, accepted and rejected quantity (`delivered = accepted + rejected`;
+a rejection needs a note). Only *accepted* goods enter stock, and each one writes a positive
+`PURCHASE_RECEIPT` row in the same ledger the POS uses. *Outstanding = ordered − accepted*, so rejected
+goods remain owed by the supplier. Receipts and their lines are immutable (triggers reject UPDATE/DELETE).
+Stock on order is shown separately and is never sellable.
+
+**Safety.** The PO and its items are locked `FOR UPDATE` in a fixed order, the idempotency key is
+serialised with a Postgres advisory lock and compared by request hash, and the whole receipt (receipt
+rows, PO counters, status, stock, ledger) commits or rolls back together. Retrying with the same key and
+body returns the original receipt; the same key with a different body is a 409; a failed attempt does not
+consume the key. The UI reuses one key per unchanged form and blocks double submits.
+
+**Adjustments.** Reasons: Damaged, Expired, Lost (decrease), Found (increase), Count correction, Other
+(either; note required). Send either `quantityChange` or `countedQuantity` (the server computes the delta
+under a row lock). Stock can only go negative if the store switch allows it. Every movement has a
+`MV-000123` reference, reason code, before/after balance and actor.
 
 ## Project layout
 
@@ -412,10 +453,11 @@ Axios 1.20 · React Hook Form 7.90 · Zod 3.25 · Zustand 5 · Vitest 5 · Testi
 
 ## Known limitations
 
-- **No voids, refunds or returns.** The `VOIDED` status exists in the model but nothing sets it. Doing this correctly needs compensating stock entries and approvals (Milestone 3).
+- **No voids, refunds or returns.** The `VOIDED` status exists in the model but nothing sets it. Doing this correctly needs compensating stock entries and approvals.
+- **Purchasing:** no supplier returns/credit notes, no invoices or payables, no multi-currency, no approval limits (any manager can approve), no batches/expiry, and a closed (RECEIVED/CANCELLED) PO cannot be reopened. Receipts cannot be reversed; correct mistakes with an adjustment. Receiving does not update product cost price.
 - Payments are cashier-recorded only: no gateway, no reconciliation, no split tenders (one payment per sale) and no partial payments.
 - Discounts are order-level percentages. There are no per-item discounts, promotions or coupons, and no customer attached to a sale.
-- Stock is a single quantity per product and can be negative when billing beyond stock is enabled. Batches/expiry (the legacy `inventory` table), purchasing and stock-takes are not implemented; the only inventory writes are sales and manager adjustments.
+- Stock is a single quantity per product and can be negative when billing beyond stock is enabled. Batches/expiry (the legacy `inventory` table) and stock-take sessions are not implemented; inventory writes are sales, goods receipts and manager adjustments.
 - Tax is configuration-driven with no legal validation (see [Pricing and tax](#pricing-and-tax)); one rate per tax class and no tax-class editor in the UI.
 - Sale numbers use a database sequence and the UTC date, so numbers can have gaps and a late-evening sale in a UTC+ time zone may carry the previous day's date.
 - Receipts print through the browser. Direct thermal-printer/ESC-POS integration, cash-drawer kick and barcode label printing are out of scope; printing was not tested on physical hardware.
@@ -426,11 +468,11 @@ Axios 1.20 · React Hook Form 7.90 · Zod 3.25 · Zustand 5 · Vitest 5 · Testi
 - The cart is not persisted: a page refresh empties it (by design, since it is temporary state).
 - The frontend ships as one JavaScript chunk (~500 kB before gzip), and there is no automated browser end-to-end suite.
 
-## Next steps (Milestone 3)
+## Next steps
 
 1. Void/return workflow with manager approval and compensating ledger entries; customer receipts by reprint audit.
 2. Shifts and cash-up: open/close register, expected vs counted cash, X/Z reports.
-3. Purchasing and stock receipts, supplier records, stock-takes, batch/expiry using the existing `inventory` table.
+3. Supplier returns/credit notes, stock-take sessions, batch/expiry, cost-price updates from receipts.
 4. Reports: daily sales, top products, low-stock, margin using the stored cost prices.
 5. Payment-gateway integration with verified statuses and refunds; split tenders.
 6. User management, login hardening (rate limiting, refresh tokens) and a Playwright smoke suite with CI.

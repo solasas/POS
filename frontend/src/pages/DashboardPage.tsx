@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { RecentSales } from '../components/dashboard/RecentSales'
+import { InventoryOverview } from '../components/dashboard/InventoryOverview'
 import { RestockList } from '../components/dashboard/RestockList'
 import { TodayCard } from '../components/dashboard/TodayCard'
 import { Alert } from '../components/ui/feedback'
@@ -118,6 +119,8 @@ export default function DashboardPage() {
           />
         </div>
       </div>
+
+      {seesEveryone && <InventoryOverview />}
     </div>
   )
 }

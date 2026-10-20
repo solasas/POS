@@ -31,6 +31,21 @@ const NAV_GROUPS: { label?: string; items: NavItem[] }[] = [
       { to: '/categories', label: 'Categories', icon: 'tag', minRole: 'CASHIER' },
     ],
   },
+  {
+    label: 'Purchasing',
+    items: [
+      { to: '/suppliers', label: 'Suppliers', icon: 'truck', minRole: 'MANAGER' },
+      { to: '/purchase-orders', label: 'Purchase orders', icon: 'clipboard', minRole: 'MANAGER' },
+      { to: '/receiving', label: 'Receiving', icon: 'inbox', minRole: 'MANAGER' },
+    ],
+  },
+  {
+    label: 'Stock',
+    items: [
+      { to: '/inventory', label: 'Inventory', icon: 'stock', end: true, minRole: 'MANAGER' },
+      { to: '/inventory/movements', label: 'Movements', icon: 'history', minRole: 'MANAGER' },
+    ],
+  },
 ]
 
 const ROLE_LABEL: Record<Role, string> = { ADMIN: 'Administrator', MANAGER: 'Manager', CASHIER: 'Cashier' }

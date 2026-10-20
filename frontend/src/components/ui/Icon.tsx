@@ -31,6 +31,10 @@ const PATHS = {
   stock: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   chevronDown: 'M6 9l6 6 6-6',
+  truck: 'M3 6h11v10H3zM14 9h4l3 3v4h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  clipboard: 'M9 4h6v3H9zM7 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-1M9 12h6M9 16h4',
+  inbox: 'M3 13l3-8h12l3 8M3 13v6h18v-6M3 13h5l1 3h6l1-3h5',
+  history: 'M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4M12 8v4l3 2',
 } as const
 
 export type IconName = keyof typeof PATHS

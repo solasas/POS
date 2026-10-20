@@ -12,7 +12,7 @@ import { categoryService } from '../services/categoryService'
 import { errorMessage } from '../services/errors'
 import { productService } from '../services/productService'
 import { useAuthStore } from '../store/authStore'
-import { StockAdjustDialog } from '../components/products/StockAdjustDialog'
+import { AdjustStockDialog } from '../components/inventory/AdjustStockDialog'
 import type { Product, ProductQuery, ProductSortKey } from '../types/api'
 import { formatMoney, formatQuantity, hasRole, UNIT_SHORT } from '../utils/format'
 
@@ -307,15 +307,16 @@ export default function ProductListPage() {
       )}
 
       {adjusting && (
-        <StockAdjustDialog
-          product={adjusting}
+        <AdjustStockDialog
+          product={{ id: adjusting.id, name: adjusting.name, sku: adjusting.sku, unit: adjusting.unit, stockQuantity: adjusting.stockQuantity }}
           onClose={() => setAdjusting(null)}
-          onAdjusted={(stock) => {
-            toast.success(`${adjusting.name}: stock is now ${stock}.`)
+          onAdjusted={(movement) => {
+            toast.success(`${adjusting.name}: stock is now ${movement.stockAfter}.`)
             setAdjusting(null)
             queryClient.invalidateQueries({ queryKey: ['products'] })
             queryClient.invalidateQueries({ queryKey: ['dashboard'] })
             queryClient.invalidateQueries({ queryKey: ['pos'] })
+            queryClient.invalidateQueries({ queryKey: ['inventory'] })
           }}
         />
       )}
