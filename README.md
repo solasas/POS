@@ -465,7 +465,7 @@ Axios 1.20 · React Hook Form 7.90 · Zod 3.25 · Zustand 5 · Vitest 5 · Testi
 - The access token is a single JWT kept in `localStorage`: no refresh tokens, no server-side revocation, exposed to XSS. No login rate limiting or lockout.
 - There is no user-management UI; users beyond the bootstrap admin are inserted into the database.
 - V15 inserts sample catalog data in every environment that runs the migrations; gate it to development before a real deployment.
-- The cart is not persisted: a page refresh empties it (by design, since it is temporary state).
+- The cart is saved in `localStorage` per user, so a refresh keeps it; prices and stock in it are a snapshot that the server re-checks on every preview and at checkout. An explicit sign-out discards it.
 - The frontend ships as one JavaScript chunk (~500 kB before gzip), and there is no automated browser end-to-end suite.
 
 ## Next steps

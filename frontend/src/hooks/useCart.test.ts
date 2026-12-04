@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
+import { useAuthStore } from '../store/authStore'
 import { makePosProduct } from '../test/render'
 import { useCart } from './useCart'
 
@@ -143,5 +144,59 @@ describe('useCart', () => {
 
     expect(fractional).toEqual({ ok: false, reason: expect.stringContaining('whole units') })
     expect(inactive).toEqual({ ok: false, reason: expect.stringContaining('inactive') })
+  })
+})
+
+describe('useCart persistence', () => {
+  const signIn = (id: string) => useAuthStore.setState({ token: 't', user: { id, name: 'T', role: 'CASHIER' } })
+  beforeEach(() => localStorage.clear())
+
+  it('restores the basket after a remount (page refresh)', () => {
+    signIn('u1')
+    const first = renderHook(() => useCart())
+    act(() => {
+      first.result.current.add(makePosProduct(), 2)
+    })
+    first.unmount()
+
+    const second = renderHook(() => useCart())
+    expect(second.result.current.lines).toHaveLength(1)
+    expect(second.result.current.lines[0].quantity).toBe(2)
+  })
+
+  it('keeps baskets separate per user and forgets cleared ones', () => {
+    signIn('u1')
+    const a = renderHook(() => useCart())
+    act(() => {
+      a.result.current.add(makePosProduct())
+    })
+    a.unmount()
+
+    signIn('u2')
+    const b = renderHook(() => useCart())
+    expect(b.result.current.lines).toHaveLength(0)
+    b.unmount()
+
+    signIn('u1')
+    const c = renderHook(() => useCart())
+    act(() => {
+      c.result.current.clear()
+    })
+    expect(localStorage.getItem('stockora_cart:u1')).toBeNull()
+  })
+
+  it('ignores corrupt saved data', () => {
+    signIn('u1')
+    localStorage.setItem('stockora_cart:u1', '{not json')
+    expect(renderHook(() => useCart()).result.current.lines).toEqual([])
+    localStorage.setItem('stockora_cart:u1', JSON.stringify([{ product: {}, quantity: 'x' }]))
+    expect(renderHook(() => useCart()).result.current.lines).toEqual([])
+  })
+
+  it('is discarded on explicit sign-out', () => {
+    signIn('u1')
+    localStorage.setItem('stockora_cart:u1', JSON.stringify([{ product: makePosProduct(), quantity: 1 }]))
+    useAuthStore.getState().logout()
+    expect(localStorage.getItem('stockora_cart:u1')).toBeNull()
   })
 })

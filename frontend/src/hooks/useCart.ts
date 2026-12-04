@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useReducer } from 'react'
+import { useCallback, useEffect, useMemo, useReducer } from 'react'
+import { useAuthStore } from '../store/authStore'
 import type { PosProduct } from '../types/api'
 import { checkQuantity, roundQuantity } from '../utils/quantity'
 
@@ -31,14 +32,54 @@ function reducer(state: CartLine[], action: Action): CartLine[] {
   }
 }
 
+export const CART_KEY_PREFIX = 'stockora_cart:'
+
+function isLine(value: unknown): value is CartLine {
+  const line = value as CartLine
+  return (
+    typeof line === 'object' &&
+    line !== null &&
+    typeof line.product?.id === 'string' &&
+    typeof line.quantity === 'number' &&
+    Number.isFinite(line.quantity) &&
+    line.quantity > 0
+  )
+}
+
+/** Reads the saved basket for a user; anything malformed or unreadable counts as an empty cart. */
+function loadCart(userId: string | undefined): CartLine[] {
+  if (!userId) return []
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(CART_KEY_PREFIX + userId) ?? '[]')
+    return Array.isArray(parsed) ? parsed.filter(isLine) : []
+  } catch {
+    return []
+  }
+}
+
+function saveCart(userId: string | undefined, lines: CartLine[]) {
+  if (!userId) return
+  try {
+    if (lines.length === 0) localStorage.removeItem(CART_KEY_PREFIX + userId)
+    else localStorage.setItem(CART_KEY_PREFIX + userId, JSON.stringify(lines))
+  } catch {
+    // storage full or blocked: the cart still works, it just will not survive a refresh
+  }
+}
+
 export type CartResult = { ok: true; quantity: number } | { ok: false; reason: string }
 
 /**
  * Temporary, client-only basket. Adding or removing items never touches stock; stock is only
- * deducted when the server completes a checkout.
+ * deducted when the server completes a checkout. The basket is kept in localStorage per signed-in
+ * user so a refresh does not lose it; prices and stock in it are only a snapshot, because the
+ * server re-prices and re-checks stock on every preview and at checkout.
  */
 export function useCart({ allowBeyondStock = false }: { allowBeyondStock?: boolean } = {}) {
-  const [lines, dispatch] = useReducer(reducer, [])
+  const userId = useAuthStore((state) => state.user?.id)
+  const [lines, dispatch] = useReducer(reducer, userId, loadCart)
+
+  useEffect(() => saveCart(userId, lines), [userId, lines])
 
   /** Adds {@code amount} (default 1) of a product, increasing the quantity of an existing line. */
   const add = useCallback(

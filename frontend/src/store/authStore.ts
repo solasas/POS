@@ -37,6 +37,11 @@ function clearStorage() {
   localStorage.removeItem(USER_KEY)
 }
 
+/** An explicit sign-out discards the saved basket; an expired session keeps it for the next login. */
+function clearSavedCart(userId: string | undefined) {
+  if (userId) localStorage.removeItem('stockora_cart:' + userId)
+}
+
 export const useAuthStore = create<AuthState>((set) => ({
   token: loadToken(),
   user: loadUser(),
@@ -54,6 +59,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: () => {
+    clearSavedCart(useAuthStore.getState().user?.id)
     clearStorage()
     set({ token: null, user: null, sessionExpired: false })
   },
