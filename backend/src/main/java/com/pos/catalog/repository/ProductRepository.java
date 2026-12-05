@@ -43,16 +43,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
     @Query("select p from Product p where p.id = :id")
     Optional<Product> findByIdForUpdate(UUID id);
 
-    @Query("select p from Product p join fetch p.category where p.barcode = :code or p.sku = :code")
-    List<Product> findByBarcodeOrSku(String code);
-
     long countByActiveTrue();
 
     @Query("select count(p) from Product p where p.active = true and p.stockQuantity <= 0")
     long countActiveOutOfStock();
-
-    @Query("select count(p) from Product p where p.active = true and p.stockQuantity < 0")
-    long countActiveOversold();
 
     @Query("select count(p) from Product p where p.active = true and p.stockQuantity > 0 and p.stockQuantity <= p.lowStockThreshold")
     long countActiveLowStock();
@@ -61,10 +55,6 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
     @Query("select p.unit, sum(p.stockQuantity), count(p) from Product p "
             + "where p.active = true and p.stockQuantity > 0 group by p.unit order by p.unit")
     List<Object[]> unitsOnHand();
-
-    boolean existsBySku(String sku);
-
-    boolean existsBySkuAndIdNot(String sku, UUID id);
 
     boolean existsByBarcode(String barcode);
 

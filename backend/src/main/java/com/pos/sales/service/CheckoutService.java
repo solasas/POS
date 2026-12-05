@@ -226,7 +226,6 @@ public class CheckoutService {
                     .sale(sale)
                     .product(product)
                     .productName(product.getName())
-                    .productSku(product.getSku())
                     .productBarcode(product.getBarcode())
                     .unit(product.getUnit())
                     .quantity(line.quantity())
@@ -254,17 +253,22 @@ public class CheckoutService {
             Product product = products.get(orderedItems.get(i).productId());
             BigDecimal quantity = orderedItems.get(i).quantity();
             BigDecimal before = product.getStockQuantity();
-            BigDecimal after = before.subtract(quantity);
-            product.setStockQuantity(after);
-            if (after.signum() < 0) {
-                log.warn("checkout.sold_beyond_stock key={} product={} before={} after={} cashier={}",
-                        key, product.getId(), before, after, actor.id());
+            // stock stops at zero: when billing beyond stock, the extra units are sold but not tracked
+            BigDecimal deducted = quantity.min(before.max(BigDecimal.ZERO));
+            BigDecimal after = before.subtract(deducted);
+            if (deducted.compareTo(quantity) < 0) {
+                log.warn("checkout.sold_beyond_stock key={} product={} before={} sold={} cashier={}",
+                        key, product.getId(), before, quantity, actor.id());
             }
+            if (deducted.signum() == 0) {
+                continue;   // nothing on hand to deduct, so there is no ledger movement
+            }
+            product.setStockQuantity(after);
 
             inventoryTransactionRepository.save(InventoryTransaction.builder()
                     .product(product)
                     .movementType(MovementType.SALE)
-                    .quantityChange(quantity.negate())
+                    .quantityChange(deducted.negate())
                     .stockBefore(before)
                     .stockAfter(after)
                     .saleId(sale.getId())

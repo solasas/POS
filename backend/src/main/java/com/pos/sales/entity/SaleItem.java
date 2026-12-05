@@ -28,7 +28,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * One line of a sale. Name, SKU, barcode, unit and price are copied from the product at sale time
+ * One line of a sale. Name, barcode, unit and price are copied from the product at sale time
  * so receipts and reports never change when the catalog is edited. The table is immutable
  * (enforced by a database trigger).
  */
@@ -57,9 +57,6 @@ public class SaleItem {
 
     @Column(name = "product_name", nullable = false, updatable = false)
     private String productName;
-
-    @Column(name = "product_sku", nullable = false, updatable = false, length = 64)
-    private String productSku;
 
     @Column(name = "product_barcode", updatable = false, length = 64)
     private String productBarcode;

@@ -29,7 +29,6 @@ public class CatalogFixtures {
     public Product product(String price, String stock, UnitOfMeasure unit, boolean active) {
         String suffix = token().toUpperCase();
         return productRepository.save(Product.builder()
-                .sku("FX-" + suffix)
                 .barcode("9" + suffix.replaceAll("[^0-9]", "7") + "1")
                 .name("Fixture " + suffix)
                 .category(category)

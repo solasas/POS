@@ -9,7 +9,6 @@ import com.pos.catalog.entity.UnitOfMeasure;
 
 public record ProductResponse(
         UUID id,
-        String sku,
         String barcode,
         String name,
         String description,
@@ -28,7 +27,6 @@ public record ProductResponse(
     public static ProductResponse from(Product product) {
         return new ProductResponse(
                 product.getId(),
-                product.getSku(),
                 product.getBarcode(),
                 product.getName(),
                 product.getDescription(),

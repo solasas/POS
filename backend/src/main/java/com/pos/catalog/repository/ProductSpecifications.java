@@ -12,7 +12,7 @@ public final class ProductSpecifications {
     private ProductSpecifications() {
     }
 
-    /** Case-insensitive "contains" match on name, SKU or barcode. */
+    /** Case-insensitive "contains" match on name or barcode. */
     public static Specification<Product> matchesSearch(String term) {
         if (term == null || term.isBlank()) {
             return null;
@@ -20,7 +20,6 @@ public final class ProductSpecifications {
         String pattern = "%" + escapeLike(term.trim().toLowerCase()) + "%";
         return (root, query, cb) -> cb.or(
                 cb.like(cb.lower(root.get("name")), pattern, '\\'),
-                cb.like(cb.lower(root.get("sku")), pattern, '\\'),
                 cb.like(cb.lower(root.get("barcode")), pattern, '\\'));
     }
 

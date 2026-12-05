@@ -39,7 +39,6 @@ public class ProductController {
     /** API sort keys mapped to entity properties; anything else is rejected rather than passed to JPA. */
     private static final Map<String, String> SORT_FIELDS = Map.of(
             "name", "name",
-            "sku", "sku",
             "price", "price",
             "stock", "stockQuantity",
             "createdAt", "createdAt");
@@ -49,8 +48,8 @@ public class ProductController {
     @GetMapping
     @PreAuthorize("hasRole('CASHIER')")
     @Operation(summary = "Search, filter, sort and paginate products",
-            description = "search matches name, SKU or barcode (contains, case-insensitive). "
-                    + "sortBy: name, sku, price, stock, createdAt. size is capped at 100.")
+            description = "search matches name or barcode (contains, case-insensitive). "
+                    + "sortBy: name, price, stock, createdAt. size is capped at 100.")
     public PageResponse<ProductResponse> list(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) UUID categoryId,

@@ -19,7 +19,6 @@ public interface InventoryTransactionRepository
 
     List<InventoryTransaction> findAllBySaleIdOrderByCreatedAtAsc(UUID saleId);
 
-    List<InventoryTransaction> findAllByGoodsReceiptIdOrderByCreatedAtAsc(UUID goodsReceiptId);
 
     @Override
     @EntityGraph(attributePaths = "product")

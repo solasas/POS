@@ -8,6 +8,8 @@ public enum AdjustmentReason {
     EXPIRED(Direction.DECREASE, false),
     /** Missing or stolen (stock decrease). */
     LOST(Direction.DECREASE, false),
+    /** A delivery arrived and is added to stock (stock increase). */
+    RECEIVED(Direction.INCREASE, false),
     /** Stock turned up that the system did not know about (stock increase). */
     FOUND(Direction.INCREASE, false),
     /** The physical count differs from the system; either direction, explanation required. */

@@ -40,9 +40,6 @@ public class Product {
     @Column(columnDefinition = "uuid", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(nullable = false, unique = true, length = 64)
-    private String sku;
-
     @Column(unique = true, length = 64)
     private String barcode;
 

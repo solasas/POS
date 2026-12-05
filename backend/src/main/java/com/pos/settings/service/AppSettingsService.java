@@ -30,7 +30,7 @@ public class AppSettingsService {
     private final AuditLogRepository auditLogRepository;
     private final Clock clock;
 
-    /** True when billing may continue after stock reaches zero (stock then goes negative). */
+    /** True when billing may continue after stock reaches zero (stock stays at zero; the extra units are not tracked). */
     @Transactional(readOnly = true)
     public boolean isNegativeStockAllowed() {
         return repository.findById(ALLOW_NEGATIVE_STOCK)

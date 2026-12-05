@@ -10,7 +10,6 @@ import com.pos.catalog.entity.UnitOfMeasure;
 public record PosProductResponse(
         UUID id,
         String name,
-        String sku,
         String barcode,
         String categoryName,
         UnitOfMeasure unit,
@@ -29,7 +28,6 @@ public record PosProductResponse(
         return new PosProductResponse(
                 product.getId(),
                 product.getName(),
-                product.getSku(),
                 product.getBarcode(),
                 product.getCategory().getName(),
                 product.getUnit(),

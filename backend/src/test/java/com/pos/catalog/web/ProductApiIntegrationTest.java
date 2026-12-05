@@ -80,12 +80,12 @@ class ProductApiIntegrationTest {
 
     @Test
     void cashierCanReadButNotCreateOrChangeProducts() throws Exception {
-        String id = createProduct(token(), null, "Item", "1.00");
+        String id = createProduct(null, "Item", "1.00");
 
         mockMvc.perform(get("/api/products/{id}", id).header("Authorization", cashierAuth))
                 .andExpect(status().isOk());
         mockMvc.perform(post("/api/products").header("Authorization", cashierAuth)
-                        .contentType(MediaType.APPLICATION_JSON).content(json(token(), null, "Item", "1.00")))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(null, "Item", "1.00")))
                 .andExpect(status().isForbidden());
         mockMvc.perform(patch("/api/products/{id}/status", id).header("Authorization", cashierAuth)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"active\": false}"))
@@ -104,12 +104,10 @@ class ProductApiIntegrationTest {
     // ---- create / validation -------------------------------------------------
 
     @Test
-    void createdProductsStartWithZeroStockAndANormalizedSku() throws Exception {
-        String sku = "milk-" + token();
+    void createdProductsStartWithZeroStock() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/products").header("Authorization", managerAuth)
-                        .contentType(MediaType.APPLICATION_JSON).content(json(sku, "1234567890123", "Milk", "1.99")))
+                        .contentType(MediaType.APPLICATION_JSON).content(json("1234567890123", "Milk", "1.99")))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.sku", equalTo(sku.toUpperCase())))
                 .andExpect(jsonPath("$.stockQuantity", equalTo(0)))
                 .andExpect(jsonPath("$.active", equalTo(true)))
                 .andExpect(jsonPath("$.categoryName", equalTo(category.getName())))
@@ -118,56 +116,32 @@ class ProductApiIntegrationTest {
     }
 
     @Test
-    void duplicateSkuIsRejectedIgnoringCase() throws Exception {
-        String sku = "dup-" + token();
-        createProduct(sku, null, "First", "1.00");
-
-        mockMvc.perform(post("/api/products").header("Authorization", managerAuth)
-                        .contentType(MediaType.APPLICATION_JSON).content(json(sku.toUpperCase(), null, "Second", "1.00")))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.fieldErrors.sku").exists());
-    }
-
-    @Test
-    void theDatabaseRejectsSkusThatDifferOnlyByCase() {
-        String sku = "DB-" + token().toUpperCase();
-        productRepository.saveAndFlush(Product.builder().sku(sku).name("A").category(category)
-                .unit(UnitOfMeasure.PIECE).price(BigDecimal.ONE).build());
-
-        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
-                        productRepository.saveAndFlush(Product.builder().sku(sku.toLowerCase()).name("B")
-                                .category(category).unit(UnitOfMeasure.PIECE).price(BigDecimal.ONE).build()))
-                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
-    }
-
-    @Test
     void duplicateBarcodeIsRejected() throws Exception {
         String barcode = "9" + token().replaceAll("[^0-9]", "0");
-        createProduct(token(), barcode, "First", "1.00");
+        createProduct(barcode, "First", "1.00");
 
         mockMvc.perform(post("/api/products").header("Authorization", managerAuth)
-                        .contentType(MediaType.APPLICATION_JSON).content(json(token(), barcode, "Second", "1.00")))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(barcode, "Second", "1.00")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.fieldErrors.barcode").exists());
     }
 
     @Test
     void severalProductsMayOmitTheBarcode() throws Exception {
-        createProduct(token(), null, "No barcode A", "1.00");
-        createProduct(token(), "", "No barcode B", "1.00");
+        createProduct(null, "No barcode A", "1.00");
+        createProduct("", "No barcode B", "1.00");
     }
 
     @Test
     void invalidFieldsAreReportedPerField() throws Exception {
         String body = """
-                {"sku": "bad sku!", "name": " ", "categoryId": "%s", "unit": "PIECE",
+                {"name": " ", "categoryId": "%s", "unit": "PIECE",
                  "price": 0, "costPrice": -1, "lowStockThreshold": -2}
                 """.formatted(category.getId());
 
         mockMvc.perform(post("/api/products").header("Authorization", managerAuth)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.sku").exists())
                 .andExpect(jsonPath("$.fieldErrors.name").exists())
                 .andExpect(jsonPath("$.fieldErrors.price").exists())
                 .andExpect(jsonPath("$.fieldErrors.costPrice").exists())
@@ -177,14 +151,14 @@ class ProductApiIntegrationTest {
     @Test
     void priceWithTooManyDecimalsIsRejected() throws Exception {
         mockMvc.perform(post("/api/products").header("Authorization", managerAuth)
-                        .contentType(MediaType.APPLICATION_JSON).content(json(token(), null, "Item", "1.999")))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(null, "Item", "1.999")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.price").exists());
     }
 
     @Test
     void unknownCategoryIsRejected() throws Exception {
-        String body = json(token(), null, "Orphan", "1.00").replace(category.getId().toString(), UUID.randomUUID().toString());
+        String body = json(null, "Orphan", "1.00").replace(category.getId().toString(), UUID.randomUUID().toString());
 
         mockMvc.perform(post("/api/products").header("Authorization", managerAuth)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
@@ -198,7 +172,7 @@ class ProductApiIntegrationTest {
         categoryRepository.save(category);
 
         mockMvc.perform(post("/api/products").header("Authorization", managerAuth)
-                        .contentType(MediaType.APPLICATION_JSON).content(json(token(), null, "Item", "1.00")))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(null, "Item", "1.00")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.categoryId").exists());
     }
@@ -215,13 +189,13 @@ class ProductApiIntegrationTest {
     @Test
     void updateChangesFieldsButNeverStock() throws Exception {
         Product stocked = productRepository.save(Product.builder()
-                .sku("STK-" + token().toUpperCase()).name("Stocked").category(category)
+                .name("Stocked").category(category)
                 .unit(UnitOfMeasure.PIECE).price(new BigDecimal("2.00"))
                 .stockQuantity(new BigDecimal("12.000")).build());
 
         mockMvc.perform(put("/api/products/{id}", stocked.getId()).header("Authorization", managerAuth)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json(stocked.getSku(), null, "Renamed", "3.50")))
+                        .content(json(null, "Renamed", "3.50")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name", equalTo("Renamed")))
                 .andExpect(jsonPath("$.price", equalTo(3.5)))
@@ -229,20 +203,8 @@ class ProductApiIntegrationTest {
     }
 
     @Test
-    void updateCannotTakeAnotherProductsSku() throws Exception {
-        String otherSku = "oth-" + token();
-        createProduct(otherSku, null, "Other", "1.00");
-        String id = createProduct(token(), null, "Mine", "1.00");
-
-        mockMvc.perform(put("/api/products/{id}", id).header("Authorization", managerAuth)
-                        .contentType(MediaType.APPLICATION_JSON).content(json(otherSku, null, "Mine", "1.00")))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.fieldErrors.sku").exists());
-    }
-
-    @Test
     void productsCanBeDeactivatedAndReactivated() throws Exception {
-        String id = createProduct(token(), null, "Toggle", "1.00");
+        String id = createProduct(null, "Toggle", "1.00");
 
         mockMvc.perform(patch("/api/products/{id}/status", id).header("Authorization", managerAuth)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"active\": false}"))
@@ -256,7 +218,7 @@ class ProductApiIntegrationTest {
     @Test
     void barcodeLookupFindsTheProductOrReturns404() throws Exception {
         String barcode = "8" + token().replaceAll("[^0-9]", "1");
-        String id = createProduct(token(), barcode, "Scanned", "1.00");
+        String id = createProduct(barcode, "Scanned", "1.00");
 
         mockMvc.perform(get("/api/products/barcode/{barcode}", barcode).header("Authorization", cashierAuth))
                 .andExpect(status().isOk())
@@ -268,29 +230,29 @@ class ProductApiIntegrationTest {
     // ---- search / filter / pagination ---------------------------------------
 
     @Test
-    void searchMatchesNameSkuAndBarcode() throws Exception {
+    void searchMatchesNameAndBarcode() throws Exception {
         String marker = token();
         String barcode = "7" + marker.replaceAll("[^0-9]", "2");
-        createProduct("sku-" + marker, null, "Blueberry " + marker, "1.00");
-        createProduct("zz-" + token(), barcode, "Plain", "1.00");
+        createProduct(null, "Blueberry " + marker, "1.00");
+        createProduct(barcode, "Plain", "1.00");
 
-        search(marker).andExpect(jsonPath("$.totalElements", equalTo(1)));          // name or sku
+        search(marker).andExpect(jsonPath("$.totalElements", equalTo(1)));          // name
         search(barcode).andExpect(jsonPath("$.totalElements", equalTo(1)));         // barcode
-        search("SKU-" + marker.toUpperCase()).andExpect(jsonPath("$.totalElements", equalTo(1))); // case-insensitive
+        search("BLUEBERRY " + marker.toUpperCase()).andExpect(jsonPath("$.totalElements", equalTo(1))); // case-insensitive
         search("no-such-" + token()).andExpect(jsonPath("$.totalElements", equalTo(0)));
     }
 
     @Test
     void searchTreatsLikeWildcardsLiterally() throws Exception {
-        createProduct(token(), null, "Plain item", "1.00");
+        createProduct(null, "Plain item", "1.00");
 
         search("%").andExpect(jsonPath("$.totalElements", equalTo(0)));
     }
 
     @Test
     void filtersByCategoryAndActiveStatus() throws Exception {
-        String activeId = createProduct(token(), null, "Active one", "1.00");
-        String inactiveId = createProduct(token(), null, "Inactive one", "1.00");
+        String activeId = createProduct(null, "Active one", "1.00");
+        String inactiveId = createProduct(null, "Inactive one", "1.00");
         mockMvc.perform(patch("/api/products/{id}/status", inactiveId).header("Authorization", managerAuth)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"active\": false}"));
 
@@ -325,7 +287,7 @@ class ProductApiIntegrationTest {
     @Test
     void paginatesAndSorts() throws Exception {
         for (int price = 1; price <= 5; price++) {
-            createProduct(token(), null, "Paged " + price, price + ".00");
+            createProduct(null, "Paged " + price, price + ".00");
         }
 
         mockMvc.perform(get("/api/products").header("Authorization", cashierAuth)
@@ -360,28 +322,28 @@ class ProductApiIntegrationTest {
                 .andExpect(status().isOk());
     }
 
-    private Product saveStocked(String sku, String stock, String threshold) {
+    private Product saveStocked(String label, String stock, String threshold) {
         return productRepository.save(Product.builder()
-                .sku(sku).name("Stocked " + sku).category(category).unit(UnitOfMeasure.PIECE)
+                .name("Stocked " + label).category(category).unit(UnitOfMeasure.PIECE)
                 .price(new BigDecimal("1.00"))
                 .stockQuantity(new BigDecimal(stock)).lowStockThreshold(new BigDecimal(threshold))
                 .build());
     }
 
-    private String createProduct(String sku, String barcode, String name, String price) throws Exception {
+    private String createProduct(String barcode, String name, String price) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/products").header("Authorization", managerAuth)
-                        .contentType(MediaType.APPLICATION_JSON).content(json(sku, barcode, name, price)))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(barcode, name, price)))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asText();
     }
 
-    private String json(String sku, String barcode, String name, String price) {
+    private String json(String barcode, String name, String price) {
         String barcodeField = barcode == null ? "null" : "\"" + barcode + "\"";
         return """
-                {"sku": "%s", "barcode": %s, "name": "%s", "categoryId": "%s", "unit": "PIECE",
+                {"barcode": %s, "name": "%s", "categoryId": "%s", "unit": "PIECE",
                  "price": %s, "costPrice": 0.50, "lowStockThreshold": 5}
-                """.formatted(sku, barcodeField, name, category.getId(), price);
+                """.formatted(barcodeField, name, category.getId(), price);
     }
 
     private static void assertBodyHasNo(MvcResult result, String fragment) throws Exception {

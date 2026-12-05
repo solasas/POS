@@ -15,9 +15,6 @@ import jakarta.validation.constraints.Size;
 
 /** Stock is deliberately absent: it is initialized to zero and changed only by later inventory features. */
 public record ProductRequest(
-        @NotBlank @Size(max = 64)
-        @Pattern(regexp = "^[A-Za-z0-9._-]*$", message = "may only contain letters, digits, '.', '_' and '-'")
-        String sku,
         @Size(max = 64)
         @Pattern(regexp = "^[A-Za-z0-9-]*$", message = "may only contain letters, digits and '-'")
         String barcode,

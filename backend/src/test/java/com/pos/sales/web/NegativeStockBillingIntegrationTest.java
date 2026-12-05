@@ -175,7 +175,7 @@ class NegativeStockBillingIntegrationTest {
     // ---- switch ON ---------------------------------------------------------------------------
 
     @Test
-    void whenOnABillCanExceedStockAndTheBalanceGoesNegativeWithALedgerTrail() throws Exception {
+    void whenOnABillCanExceedStockButTheBalanceStopsAtZero() throws Exception {
         setSwitch(true);
         Product p = fixtures.product("10.00", "1");
 
@@ -184,16 +184,20 @@ class NegativeStockBillingIntegrationTest {
                 .andReturn();
         UUID saleId = UUID.fromString(client.json(result).get("id").asText());
 
-        assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("-2");
+        assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("0");
+        // the ledger records only what was actually on the shelf
         var row = jdbc.queryForMap(
                 "select quantity_change, stock_before, stock_after from inventory_transactions where sale_id = ?", saleId);
-        assertThat((BigDecimal) row.get("quantity_change")).isEqualByComparingTo("-3");
+        assertThat((BigDecimal) row.get("quantity_change")).isEqualByComparingTo("-1");
         assertThat((BigDecimal) row.get("stock_before")).isEqualByComparingTo("1");
-        assertThat((BigDecimal) row.get("stock_after")).isEqualByComparingTo("-2");
+        assertThat((BigDecimal) row.get("stock_after")).isEqualByComparingTo("0");
+        // the sale itself keeps the full quantity
+        assertThat(jdbc.queryForObject("select quantity from sale_items where sale_id = ?", BigDecimal.class, saleId))
+                .isEqualByComparingTo("3");
     }
 
     @Test
-    void whenOnAProductWithNoStockCanStillBeSoldAndKeepsGoingNegative() throws Exception {
+    void whenOnAProductWithNoStockCanStillBeSoldAndStaysAtZero() throws Exception {
         setSwitch(true);
         Product p = fixtures.product("4.00", "0");
 
@@ -204,7 +208,9 @@ class NegativeStockBillingIntegrationTest {
         client.checkout(cashierAuth, body("CASH", "10", null, p.getId(), 1)).andExpect(status().isCreated());
         client.checkout(cashierAuth, body("CASH", "10", null, p.getId(), 2)).andExpect(status().isCreated());
 
-        assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("-3");
+        assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("0");
+        assertThat(jdbc.queryForObject("select count(*) from inventory_transactions where product_id = ?",
+                Long.class, p.getId())).isZero();
         mockMvc.perform(get("/api/products/{id}", p.getId()).header("Authorization", cashierAuth))
                 .andExpect(jsonPath("$.lowStock", equalTo(true)));
     }
@@ -240,10 +246,10 @@ class NegativeStockBillingIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"productId\":\"%s\",\"reasonCode\":\"FOUND\",\"quantityChange\":10,\"note\":\"Delivery\",\"confirmed\":true}".formatted(p.getId())))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.stockBefore", equalTo(-2.0)))
-                .andExpect(jsonPath("$.stockAfter", equalTo(8.0)));
+                .andExpect(jsonPath("$.stockBefore", equalTo(0.0)))
+                .andExpect(jsonPath("$.stockAfter", equalTo(10.0)));
 
-        assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("8");
+        assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("10");
         // every ledger row satisfies after = before + change, even through zero
         Long broken = jdbc.queryForObject(
                 "select count(*) from inventory_transactions where product_id = ? and stock_after <> stock_before + quantity_change",
@@ -252,10 +258,10 @@ class NegativeStockBillingIntegrationTest {
     }
 
     @Test
-    void turningItBackOffStopsSalesFromGoingFurtherNegative() throws Exception {
+    void turningItBackOffStopsSalesOfOutOfStockProducts() throws Exception {
         setSwitch(true);
         Product p = fixtures.product("4.00", "0");
-        client.checkout(cashierAuth, body("CARD", null, null, p.getId(), 1)).andExpect(status().isCreated());   // -1
+        client.checkout(cashierAuth, body("CARD", null, null, p.getId(), 1)).andExpect(status().isCreated());   // stays 0
 
         setSwitch(false);
 
@@ -264,11 +270,11 @@ class NegativeStockBillingIntegrationTest {
                 .andExpect(jsonPath("$.code", equalTo("INSUFFICIENT_STOCK")));
         client.get(cashierAuth, "/api/pos/products/barcode/{b}", p.getBarcode())
                 .andExpect(jsonPath("$.available", equalTo(false)));
-        assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("-1");
+        assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("0");
     }
 
     @Test
-    void manualAdjustmentsBelowZeroFollowTheSwitchToo() throws Exception {
+    void manualAdjustmentsCanNeverGoBelowZeroEvenWithTheSwitchOn() throws Exception {
         Product p = fixtures.product("4.00", "2");
         String shrink = "{\"productId\":\"%s\",\"reasonCode\":\"DAMAGED\",\"quantityChange\":-5,\"note\":\"Shrinkage\",\"confirmed\":true}".formatted(p.getId());
 
@@ -279,12 +285,12 @@ class NegativeStockBillingIntegrationTest {
         setSwitch(true);
         mockMvc.perform(post("/api/inventory/adjustments").header("Authorization", managerAuth)
                         .contentType(MediaType.APPLICATION_JSON).content(shrink))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.stockAfter", equalTo(-3.0)));
+                .andExpect(status().isConflict());
+        assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("2");
     }
 
     @Test
-    void parallelSalesPastZeroAllSucceedAndTheBalanceIsExact() throws Exception {
+    void parallelSalesPastZeroAllSucceedAndTheBalanceStopsAtZero() throws Exception {
         setSwitch(true);
         Product p = fixtures.product("2.00", "2");
         String json = body("CARD", null, null, p.getId(), 1);
@@ -312,8 +318,9 @@ class NegativeStockBillingIntegrationTest {
             pool.shutdownNow();
         }
 
-        assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("-6");
+        assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("0");
+        // only the two units that existed were deducted
         assertThat(jdbc.queryForObject("select count(*) from inventory_transactions where product_id = ?",
-                Long.class, p.getId())).isEqualTo(threads);
+                Long.class, p.getId())).isEqualTo(2);
     }
 }

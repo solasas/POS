@@ -43,7 +43,7 @@ import lombok.RequiredArgsConstructor;
 public class InventoryController {
 
     private static final Map<String, String> ITEM_SORT = Map.of(
-            "name", "name", "sku", "sku", "stock", "stockQuantity", "threshold", "lowStockThreshold");
+            "name", "name", "stock", "stockQuantity", "threshold", "lowStockThreshold");
 
     private final InventoryService inventoryService;
     private final InventoryQueryService queryService;
@@ -65,9 +65,9 @@ public class InventoryController {
     @GetMapping
     @PreAuthorize("hasRole('MANAGER')")
     @Operation(summary = "Current stock per product (MANAGER+)",
-            description = "stockQuantity is on hand and sellable; onOrderQuantity is approved-but-not-received and "
-                    + "is not available inventory. Filters: search (name/SKU/barcode), categoryId, status "
-                    + "(OVERSOLD, OUT_OF_STOCK, LOW_STOCK, IN_STOCK), active. sortBy: name, sku, stock, threshold.")
+            description = "stockQuantity is on hand and sellable and never below zero. "
+                    + "Filters: search (name/barcode), categoryId, status "
+                    + "(OUT_OF_STOCK, LOW_STOCK, IN_STOCK), active. sortBy: name, stock, threshold.")
     public PageResponse<InventoryItemResponse> items(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) UUID categoryId,
@@ -93,7 +93,7 @@ public class InventoryController {
     @PreAuthorize("hasRole('MANAGER')")
     @Operation(summary = "Inventory overview for the dashboard (MANAGER+)",
             description = "Counts active products only. Units on hand are grouped by unit of measure and exclude "
-                    + "negative balances; outstanding purchase orders are never counted as stock.")
+                    + "products that have run out.")
     public InventorySummaryResponse summary() {
         return queryService.summary();
     }
@@ -101,13 +101,12 @@ public class InventoryController {
     @GetMapping("/movements")
     @PreAuthorize("hasRole('MANAGER')")
     @Operation(summary = "Inventory movement history, newest first (MANAGER+)",
-            description = "One ledger for sales, goods receipts and adjustments. Filters: productId, sku, type, "
-                    + "from/to (ISO instants), relatedId (sale, receipt, order or movement id), reference "
-                    + "(sale number, receipt number, PO number or MV-reference). Read-only: ledger entries are "
+            description = "One ledger for sales and adjustments. Filters: productId, type, "
+                    + "from/to (ISO instants), relatedId (sale or movement id), reference "
+                    + "(sale number or MV-reference). Read-only: ledger entries are "
                     + "never modified or deleted.")
     public PageResponse<InventoryMovementResponse> movements(
             @RequestParam(required = false) UUID productId,
-            @RequestParam(required = false) String sku,
             @RequestParam(required = false) MovementType type,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
@@ -117,7 +116,7 @@ public class InventoryController {
             @RequestParam(defaultValue = "20") int size) {
         var pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100),
                 Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id")));
-        var filter = new InventoryQueryService.MovementFilter(productId, sku, type, from, to, relatedId, reference);
+        var filter = new InventoryQueryService.MovementFilter(productId, type, from, to, relatedId, reference);
         return PageResponse.of(queryService.movements(filter, pageable), m -> m);
     }
 

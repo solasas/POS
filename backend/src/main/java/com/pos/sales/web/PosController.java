@@ -26,7 +26,7 @@ public class PosController {
 
     @GetMapping("/products")
     @PreAuthorize("hasRole('CASHIER')")
-    @Operation(summary = "Search active products by name, SKU or barcode (max 20 results)")
+    @Operation(summary = "Search active products by name or barcode (max 20 results)")
     public List<PosProductResponse> search(@RequestParam(defaultValue = "") String query) {
         return posProductService.search(query);
     }
@@ -40,7 +40,7 @@ public class PosController {
 
     @GetMapping("/products/barcode/{barcode}")
     @PreAuthorize("hasRole('CASHIER')")
-    @Operation(summary = "Exact barcode (or SKU) lookup",
+    @Operation(summary = "Exact barcode lookup",
             description = "Also returns inactive products (active=false) so the UI can explain why they cannot be sold.")
     public PosProductResponse byBarcode(@PathVariable String barcode) {
         return posProductService.byBarcode(barcode);
