@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
+import { AwaitingGoods } from '../components/purchasing/AwaitingGoods'
 import { ReceiveGoodsForm } from '../components/purchasing/ReceiveGoodsForm'
 import { PurchaseOrderStatusBadge } from '../components/purchasing/StatusBadges'
 import { Alert, Spinner } from '../components/ui/feedback'
 import { Icon } from '../components/ui/Icon'
-import { PageHeader } from '../components/ui/PageHeader'
 import { errorMessage } from '../services/errors'
 import { purchaseOrderService } from '../services/purchaseOrderService'
 import type { GoodsReceipt } from '../types/api'
@@ -13,25 +13,19 @@ import { formatQuantity } from '../utils/format'
 
 export default function ReceiveGoodsPage() {
   const { id = '' } = useParams<{ id: string }>()
-  const [receipt, setReceipt] = useState<GoodsReceipt | null>(null)
+  const [posted, setReceipt] = useState<GoodsReceipt | null>(null)
+  // a receipt belongs to one order: switching orders in the queue shows that order's form
+  const receipt = posted?.purchaseOrderId === id ? posted : null
   const order = useQuery({ queryKey: ['purchase-order', id], queryFn: () => purchaseOrderService.get(id) })
   const po = order.data
   const receivable = po && (po.status === 'APPROVED' || po.status === 'PARTIALLY_RECEIVED')
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <Link to={`/purchase-orders/${id}`} className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-ink">
-        <Icon name="arrowLeft" size={16} />
-        Back to order
-      </Link>
-
-      <PageHeader
-        eyebrow="Receiving"
-        title={po ? `Receive goods for ${po.poNumber}` : 'Receive goods'}
-        description={po ? `${po.supplier.name} · record what physically arrived in this delivery.` : undefined}
-        actions={po && <PurchaseOrderStatusBadge status={po.status} />}
-      />
-
+    <div className="flex flex-wrap items-start gap-6">
+      <aside className="w-full min-w-0 lg:sticky lg:top-28 lg:w-[262px] lg:shrink-0">
+        <AwaitingGoods selectedId={id} />
+      </aside>
+      <div className="min-w-0 flex-1">
       {order.isPending && <Spinner label="Loading purchase order…" />}
       {order.isError && <Alert>Could not load this order: {errorMessage(order.error)}</Alert>}
 
@@ -44,12 +38,12 @@ export default function ReceiveGoodsPage() {
         </Alert>
       )}
 
-      {po && receivable && !receipt && <ReceiveGoodsForm order={po} onReceived={setReceipt} />}
+      {po && receivable && !receipt && <ReceiveGoodsForm key={po.id} order={po} onReceived={setReceipt} />}
 
       {receipt && (
         <section aria-label="Receipt confirmed" className="space-y-5">
           <div className="card p-8 text-center">
-            <div className="animate-pop mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-700 text-white shadow-[0_0_0_8px_var(--color-emerald-100)]">
+            <div className="animate-pop mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-success text-white shadow-[0_0_0_8px_#e6f4ea]">
               <Icon name="check" size={30} strokeWidth={2.5} />
             </div>
             <h2 className="mt-5 font-display text-2xl font-bold text-ink">Receipt confirmed</h2>
@@ -70,7 +64,7 @@ export default function ReceiveGoodsPage() {
                     <span>{change.productName}</span>
                     <span className="num text-slate-600">
                       {formatQuantity(change.stockBefore)} → <strong className="text-ink">{formatQuantity(change.stockAfter)}</strong>{' '}
-                      <span className="font-semibold text-emerald-700">(+{formatQuantity(change.quantityChange)})</span>
+                      <span className="font-semibold text-success">(+{formatQuantity(change.quantityChange)})</span>
                     </span>
                   </li>
                 ))}
@@ -99,19 +93,20 @@ export default function ReceiveGoodsPage() {
           <div className="flex flex-wrap gap-3">
             <Link
               to={`/goods-receipts/${receipt.id}`}
-              className="inline-flex h-10 items-center rounded-[10px] border border-slate-300 bg-card px-4 text-sm font-medium text-slate-800 hover:bg-white"
+              className="inline-flex h-10 items-center rounded-[6px] border border-slate-300 bg-card px-4 text-sm font-medium text-slate-800 hover:bg-white"
             >
               View receipt
             </Link>
             <Link
               to={`/purchase-orders/${receipt.purchaseOrderId}`}
-              className="inline-flex h-10 items-center rounded-[10px] bg-emerald-700 px-4 text-sm font-medium text-white hover:bg-emerald-800"
+              className="inline-flex h-10 items-center rounded-[6px] bg-ink px-4 text-sm font-medium text-white hover:bg-slate-700"
             >
               Back to order
             </Link>
           </div>
         </section>
       )}
+      </div>
     </div>
   )
 }

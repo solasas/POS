@@ -16,7 +16,7 @@ export function RestockList({ products, totalLow, loading }: RestockListProps) {
       <div className="mb-4 flex items-baseline justify-between">
         <h2 className="font-display text-lg font-bold text-ink">Needs restocking</h2>
         {totalLow > 5 && (
-          <Link to="/products?low=1&status=active" className="text-sm font-medium text-emerald-700 hover:underline">
+          <Link to="/products?low=1&status=active" className="text-sm font-medium text-link hover:underline">
             See all {totalLow}
           </Link>
         )}

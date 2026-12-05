@@ -209,7 +209,7 @@ export default function PurchaseOrderFormPage() {
 
             {errors.items?.message && <p role="alert" className="text-sm font-medium text-red-600">{errors.items.message}</p>}
             {fields.length === 0 && !errors.items?.message && (
-              <p className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500">
+              <p className="rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500">
                 No products yet. Search above to add what you want to order.
               </p>
             )}

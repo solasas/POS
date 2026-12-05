@@ -39,9 +39,26 @@ describe('InventoryPage', () => {
   it('shows stock, status and on-order quantity, and the summary tiles', async () => {
     vi.mocked(inventoryService.items).mockResolvedValue(pageOf([item()]))
     renderWithProviders(<InventoryPage />)
-    expect(await screen.findByText('Whole Milk 1L')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Whole Milk 1L' })).toBeInTheDocument()
     expect(screen.getByText('Low stock', { selector: 'span,div' })).toBeInTheDocument()
     expect(await screen.findByText('40')).toBeInTheDocument()
+    expect(screen.getByText('12')).toBeInTheDocument()
+  })
+
+  it('filters by stock level from the tiles', async () => {
+    vi.mocked(inventoryService.items).mockResolvedValue(pageOf([item()]))
+    renderWithProviders(<InventoryPage />)
+    await screen.findByRole('button', { name: 'Whole Milk 1L' })
+    await userEvent.click(screen.getByRole('button', { name: /Out of stock/ }))
+    await waitFor(() => expect(inventoryService.items).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'OUT_OF_STOCK' })))
+  })
+
+  it('opens the adjust panel for the selected product and requires a note for a count correction', async () => {
+    vi.mocked(inventoryService.items).mockResolvedValue(pageOf([item()]))
+    renderWithProviders(<InventoryPage />)
+    const panel = await screen.findByRole('form', { name: 'Adjust stock: Whole Milk 1L' })
+    expect(panel).toHaveTextContent('Add a note — it is required for count correction.')
+    expect(screen.getByRole('button', { name: 'Post adjustment' })).toBeDisabled()
   })
 
   it('offers to clear filters when nothing matches', async () => {
@@ -55,7 +72,7 @@ describe('InventoryPage', () => {
   it('passes URL filters to the API', async () => {
     vi.mocked(inventoryService.items).mockResolvedValue(pageOf([item()]))
     renderWithProviders(<InventoryPage />, '/inventory?status=LOW_STOCK')
-    await screen.findByText('Whole Milk 1L')
+    await screen.findByRole('button', { name: 'Whole Milk 1L' })
     expect(inventoryService.items).toHaveBeenCalledWith(expect.objectContaining({ status: 'LOW_STOCK' }))
   })
 })

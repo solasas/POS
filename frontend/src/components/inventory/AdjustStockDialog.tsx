@@ -159,7 +159,7 @@ export function AdjustStockDialog({ product, onClose, onAdjusted }: AdjustStockD
         </form>
       ) : (
         <div className="space-y-5">
-          <div className="rounded-xl bg-slate-100 p-4 text-center">
+          <div className="rounded-lg bg-slate-100 p-4 text-center">
             <p className="text-xs tracking-wide text-slate-500 uppercase">{product.name}</p>
             <p className="num mt-2 font-display text-3xl font-bold text-ink">
               {formatQuantity(product.stockQuantity)}

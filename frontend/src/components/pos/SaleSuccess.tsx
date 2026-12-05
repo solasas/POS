@@ -32,7 +32,7 @@ export function SaleSuccess({ sale, onNewSale }: SaleSuccessProps) {
           <dd className="font-medium text-ink">{sale.payment?.method ?? '—'}</dd>
         </div>
         {changeDue !== null && changeDue !== undefined && (
-          <div className="mt-3 rounded-xl bg-amber-100 px-4 py-3">
+          <div className="mt-3 rounded-lg bg-amber-100 px-4 py-3">
             <div className="flex items-end justify-between">
               <dt className="pb-1 text-sm font-semibold text-amber-900">Change due</dt>
               <dd className="num font-display text-[2rem] leading-none font-bold text-ink">
@@ -52,14 +52,14 @@ export function SaleSuccess({ sale, onNewSale }: SaleSuccessProps) {
             href={`/receipt/${encodeURIComponent(sale.saleNumber)}?print=1`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-slate-300 bg-card text-sm font-medium text-slate-800 hover:border-slate-400 hover:bg-white"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-[6px] border border-slate-300 bg-card text-sm font-medium text-slate-800 hover:border-slate-400 hover:bg-white"
           >
             <Icon name="printer" size={17} />
             Print receipt
           </a>
           <Link
             to={`/sales/${sale.id}`}
-            className="inline-flex h-10 items-center justify-center rounded-[10px] border border-slate-300 bg-card text-sm font-medium text-slate-800 hover:border-slate-400 hover:bg-white"
+            className="inline-flex h-10 items-center justify-center rounded-[6px] border border-slate-300 bg-card text-sm font-medium text-slate-800 hover:border-slate-400 hover:bg-white"
           >
             View sale
           </Link>

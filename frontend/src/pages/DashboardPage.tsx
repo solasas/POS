@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { RecentSales } from '../components/dashboard/RecentSales'
-import { InventoryOverview } from '../components/dashboard/InventoryOverview'
+import { AttentionQueue, LatestMovements, OnTrack, StockGrid, buildQueue } from '../components/dashboard/AttentionQueue'
 import { RestockList } from '../components/dashboard/RestockList'
 import { TodayCard } from '../components/dashboard/TodayCard'
 import { Alert } from '../components/ui/feedback'
 import { Icon } from '../components/ui/Icon'
 import { categoryService } from '../services/categoryService'
 import { errorMessage } from '../services/errors'
+import { inventoryService } from '../services/inventoryService'
 import { productService } from '../services/productService'
 import { salesService } from '../services/salesService'
 import { useAuthStore } from '../store/authStore'
@@ -31,7 +32,7 @@ function Stat({ label, value, to, tone = 'default' }: { label: string; value: nu
   return (
     <Link
       to={to}
-      className="group flex items-center justify-between rounded-xl px-3 py-3 transition hover:bg-slate-100/70"
+      className="group flex items-center justify-between rounded-lg px-3 py-3 transition hover:bg-slate-100/70"
     >
       <span className="text-sm text-slate-600">{label}</span>
       <span className="flex items-center gap-2">
@@ -46,7 +47,58 @@ function Stat({ label, value, to, tone = 'default' }: { label: string; value: nu
   )
 }
 
-export default function DashboardPage() {
+const todayLabel = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
+
+function ManagerToday() {
+  const summary = useQuery({ queryKey: ['inventory', 'summary'], queryFn: inventoryService.summary, refetchInterval: 60_000 })
+  const outOfStock = useQuery({
+    queryKey: ['inventory', 'items', 'out-of-stock-names'],
+    queryFn: () => inventoryService.items({ status: 'OUT_OF_STOCK', active: true, sortBy: 'name', size: 2 }),
+    enabled: (summary.data?.outOfStockProducts ?? 0) > 0,
+  })
+  const items = summary.data ? buildQueue(summary.data, new Date(), outOfStock.data?.content.map((item) => item.name)) : []
+  const label = todayLabel.format(new Date()).replace(/,/g, '').toUpperCase().replace(/(\d{2}):(\d{2})$/, '· $1:$2')
+
+  return (
+    <div className="flex flex-col gap-7">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <span className="font-mono text-xs text-slate-600">{label}</span>
+          <h1 className="text-4xl leading-tight font-semibold tracking-[-0.05em]">
+            {summary.data
+              ? items.length === 0
+                ? 'Nothing needs you today'
+                : `${items.length} ${items.length === 1 ? 'thing needs' : 'things need'} you today`
+              : 'Today'}
+          </h1>
+        </div>
+        <div className="flex gap-2">
+          <Link to="/inventory" className="inline-flex h-9 items-center rounded-[6px] bg-card px-3.5 text-sm font-medium shadow-[0_0_0_1px_#ebebeb] hover:bg-slate-50">
+            Adjust stock
+          </Link>
+          <Link to="/purchase-orders/new" className="inline-flex h-9 items-center rounded-[6px] bg-ink px-3.5 text-sm font-medium text-white hover:bg-slate-700">
+            New purchase order
+          </Link>
+        </div>
+      </div>
+
+      {summary.isError && <Alert>Could not load the day's tasks: {errorMessage(summary.error)}</Alert>}
+
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="min-w-0 flex-[2_1_540px]">
+          <AttentionQueue items={items} loading={summary.isPending} />
+        </div>
+        <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-6">
+          <StockGrid summary={summary.data} />
+          {summary.data && <OnTrack summary={summary.data} />}
+          {summary.data && <LatestMovements summary={summary.data} />}
+        </aside>
+      </div>
+    </div>
+  )
+}
+
+function SalesToday() {
   const user = useAuthStore((state) => state.user)
   const seesEveryone = hasRole(user?.role, 'MANAGER')
   const firstName = user?.name?.split(' ')[0] ?? ''
@@ -78,18 +130,17 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow mb-1.5">Dashboard</p>
-          <h1 className="font-display text-[1.9rem] leading-tight font-bold text-ink sm:text-[2.25rem]">
+      {!seesEveryone && (
+        <header>
+          <p className="eyebrow mb-1.5">Today</p>
+          <h1 className="text-4xl leading-tight font-semibold tracking-[-0.05em]">
             {greeting(new Date().getHours())}
             {firstName ? `, ${firstName}` : ''}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            {seesEveryone ? "Here's how the store is doing today." : "Here's how your till is doing today."}
-          </p>
-        </div>
-      </header>
+          <p className="mt-2 text-sm text-slate-600">Here's how your till is doing today.</p>
+        </header>
+      )}
+      {seesEveryone && <p className="eyebrow">Sales today</p>}
 
       {error && <Alert>Could not load some dashboard data: {errorMessage(error)}</Alert>}
 
@@ -99,7 +150,7 @@ export default function DashboardPage() {
           <RecentSales sales={recent.data?.content ?? []} loading={recent.isPending} />
         </div>
 
-        <div className="space-y-6 lg:col-span-5">
+        <div className={`space-y-6 lg:col-span-5 ${seesEveryone ? 'hidden' : ''}`}>
           <section aria-label="Store overview" className="card p-3">
             <p className="eyebrow px-3 pt-3 pb-1">Store overview</p>
             <Stat label="Total products" value={totalProducts.data?.totalElements} to="/products" />
@@ -120,7 +171,12 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {seesEveryone && <InventoryOverview />}
     </div>
   )
+}
+
+export default function DashboardPage() {
+  const user = useAuthStore((state) => state.user)
+  if (!hasRole(user?.role, 'MANAGER')) return <SalesToday />
+  return <ManagerToday />
 }

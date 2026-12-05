@@ -21,7 +21,7 @@ export function RecentSales({ sales, loading }: { sales: SaleSummary[]; loading:
     <section aria-label="Recent sales" className="card p-6">
       <div className="mb-3 flex items-baseline justify-between">
         <h2 className="font-display text-lg font-bold text-ink">Recent bills</h2>
-        <Link to="/sales" className="text-sm font-medium text-emerald-700 hover:underline">
+        <Link to="/sales" className="text-sm font-medium text-link hover:underline">
           All sales
         </Link>
       </div>

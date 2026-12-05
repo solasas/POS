@@ -1,6 +1,7 @@
 package com.pos.sales.service;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -37,6 +38,21 @@ public class PosProductService {
                 ProductSpecifications.matchesSearch(query),
                 ProductSpecifications.hasActive(true));
         var pageable = PageRequest.of(0, SEARCH_LIMIT, Sort.by("name").ascending().and(Sort.by("id")));
+        boolean allow = settingsService.isNegativeStockAllowed();
+        return productRepository.findAll(spec, pageable).stream()
+                .map(product -> PosProductResponse.from(product, allow))
+                .toList();
+    }
+
+    private static final int BROWSE_LIMIT = 24;
+
+    /** Active products for the till's product grid, optionally limited to one category. */
+    @Transactional(readOnly = true)
+    public List<PosProductResponse> browse(UUID categoryId) {
+        Specification<Product> spec = Specification.allOf(
+                ProductSpecifications.inCategory(categoryId),
+                ProductSpecifications.hasActive(true));
+        var pageable = PageRequest.of(0, BROWSE_LIMIT, Sort.by("name").ascending().and(Sort.by("id")));
         boolean allow = settingsService.isNegativeStockAllowed();
         return productRepository.findAll(spec, pageable).stream()
                 .map(product -> PosProductResponse.from(product, allow))

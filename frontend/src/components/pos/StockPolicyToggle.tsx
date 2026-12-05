@@ -37,7 +37,7 @@ export function StockPolicyToggle({ enabled, canChange }: StockPolicyToggleProps
 
   return (
     <div
-      className={`flex items-start gap-3 rounded-xl border px-4 py-3 transition ${
+      className={`flex items-start gap-3 rounded-lg border px-4 py-3 transition ${
         enabled ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-card'
       }`}
     >

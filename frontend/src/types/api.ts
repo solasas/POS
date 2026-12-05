@@ -115,6 +115,8 @@ export interface PosProduct {
   stockQuantity: number
   active: boolean
   available: boolean
+  /** At or below its low-stock level. Absent from older servers. */
+  lowStock?: boolean
 }
 
 export interface CartRequestItem {

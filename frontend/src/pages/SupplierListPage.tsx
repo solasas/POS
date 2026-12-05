@@ -14,7 +14,7 @@ import type { Supplier } from '../types/api'
 
 const PAGE_SIZE = 10
 const field =
-  'h-10 rounded-[10px] border border-slate-300 bg-card px-3 text-sm text-ink transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none'
+  'h-10 rounded-[6px] border border-slate-300 bg-card px-3 text-sm text-ink transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none'
 
 export default function SupplierListPage() {
   const [params, setParams] = useSearchParams()
@@ -80,7 +80,7 @@ export default function SupplierListPage() {
         actions={
           <Link
             to="/suppliers/new"
-            className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-emerald-700 px-4 text-sm font-medium text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] hover:bg-emerald-800"
+            className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-emerald-700 px-4 text-sm font-medium text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] hover:bg-emerald-800"
           >
             <Icon name="plus" size={17} strokeWidth={2.25} />
             Add supplier
@@ -131,7 +131,7 @@ export default function SupplierListPage() {
               Clear filters
             </Button>
           ) : (
-            <Link to="/suppliers/new" className="font-medium text-emerald-700 hover:underline">
+            <Link to="/suppliers/new" className="font-medium text-link hover:underline">
               Add your first supplier
             </Link>
           )}
@@ -169,7 +169,7 @@ export default function SupplierListPage() {
                       <Badge tone={supplier.active ? 'green' : 'gray'}>{supplier.active ? 'Active' : 'Inactive'}</Badge>
                     </td>
                     <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                      <Link to={`/suppliers/${supplier.id}`} className="rounded-md px-2 py-1 text-[13px] font-medium text-emerald-700 hover:bg-emerald-50">
+                      <Link to={`/suppliers/${supplier.id}`} className="rounded-md px-2 py-1 text-[13px] font-medium text-link hover:bg-slate-100">
                         View
                       </Link>
                       <Link to={`/suppliers/${supplier.id}/edit`} className="rounded-md px-2 py-1 text-[13px] font-medium text-slate-600 hover:bg-slate-200/60">

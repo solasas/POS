@@ -24,7 +24,7 @@ const LABEL: Record<PurchaseOrderStatus, string> = {
   CANCELLED: 'Cancelled',
 }
 const field =
-  'h-10 rounded-[10px] border border-slate-300 bg-card px-3 text-sm text-ink transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none'
+  'h-10 rounded-[6px] border border-slate-300 bg-card px-3 text-sm text-ink transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none'
 const dateFormat = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' })
 
 export default function PurchaseOrderListPage() {
@@ -81,7 +81,7 @@ export default function PurchaseOrderListPage() {
         actions={
           <Link
             to="/purchase-orders/new"
-            className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-emerald-700 px-4 text-sm font-medium text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] hover:bg-emerald-800"
+            className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-emerald-700 px-4 text-sm font-medium text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] hover:bg-emerald-800"
           >
             <Icon name="plus" size={17} strokeWidth={2.25} />
             New purchase order
@@ -143,7 +143,7 @@ export default function PurchaseOrderListPage() {
               Clear filters
             </Button>
           ) : (
-            <Link to="/purchase-orders/new" className="font-medium text-emerald-700 hover:underline">
+            <Link to="/purchase-orders/new" className="font-medium text-link hover:underline">
               Create your first purchase order
             </Link>
           )}

@@ -70,7 +70,7 @@ export default function SupplierDetailPage() {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 to={`/suppliers/${s.id}/edit`}
-                className="inline-flex h-10 items-center rounded-[10px] border border-slate-300 bg-card px-4 text-sm font-medium text-slate-800 hover:border-slate-400 hover:bg-white"
+                className="inline-flex h-10 items-center rounded-[6px] border border-slate-300 bg-card px-4 text-sm font-medium text-slate-800 hover:border-slate-400 hover:bg-white"
               >
                 Edit
               </Link>
@@ -81,14 +81,14 @@ export default function SupplierDetailPage() {
                   if (s.active && !window.confirm(`Deactivate ${s.name}? It can no longer receive new purchase orders.`)) return
                   toggle.mutate(!s.active)
                 }}
-                className="inline-flex h-10 items-center rounded-[10px] border border-slate-300 bg-card px-4 text-sm font-medium text-slate-800 hover:border-slate-400 hover:bg-white disabled:opacity-50"
+                className="inline-flex h-10 items-center rounded-[6px] border border-slate-300 bg-card px-4 text-sm font-medium text-slate-800 hover:border-slate-400 hover:bg-white disabled:opacity-50"
               >
                 {s.active ? 'Deactivate' : 'Activate'}
               </button>
               {s.active && (
                 <Link
                   to={`/purchase-orders/new?supplier=${s.id}`}
-                  className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-emerald-700 px-4 text-sm font-medium text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] hover:bg-emerald-800"
+                  className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-emerald-700 px-4 text-sm font-medium text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] hover:bg-emerald-800"
                 >
                   <Icon name="plus" size={17} strokeWidth={2.25} />
                   New purchase order

@@ -33,7 +33,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             role={toast.tone === 'error' ? 'alert' : 'status'}
-            className={`animate-rise flex items-start gap-3 rounded-xl px-4 py-3 text-sm font-medium text-white shadow-pop ${
+            className={`animate-rise flex items-start gap-3 rounded-lg px-4 py-3 text-sm font-medium text-white shadow-pop ${
               toast.tone === 'success' ? 'bg-emerald-900' : 'bg-red-700'
             }`}
           >

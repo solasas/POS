@@ -63,7 +63,7 @@ export default function CategoriesPage() {
   })
 
   const field =
-    'h-10 rounded-[10px] border border-slate-300 bg-card px-3 text-sm text-ink transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none'
+    'h-10 rounded-[6px] border border-slate-300 bg-card px-3 text-sm text-ink transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none'
 
   return (
     <div>
@@ -168,7 +168,7 @@ export default function CategoriesPage() {
                         <button
                           type="button"
                           onClick={() => setEditing(category)}
-                          className="rounded-md px-2 py-1 text-[13px] font-medium text-emerald-700 hover:bg-emerald-50"
+                          className="rounded-md px-2 py-1 text-[13px] font-medium text-link hover:bg-slate-100"
                         >
                           Edit
                         </button>

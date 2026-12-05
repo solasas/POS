@@ -97,7 +97,7 @@ export default function ProductListPage() {
 
   const filtersActive = Boolean(search || categoryId || status !== 'all' || lowStock)
   const selectClass =
-    'h-10 rounded-[10px] border border-slate-300 bg-card px-3 text-sm text-ink transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none'
+    'h-10 rounded-[6px] border border-slate-300 bg-card px-3 text-sm text-ink transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none'
 
   return (
     <div>
@@ -109,7 +109,7 @@ export default function ProductListPage() {
           canManage && (
             <Link
               to="/products/new"
-              className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-emerald-700 px-4 text-sm font-medium text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] hover:bg-emerald-800"
+              className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-emerald-700 px-4 text-sm font-medium text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] hover:bg-emerald-800"
             >
               <Icon name="plus" size={17} strokeWidth={2.25} />
               Add product
@@ -153,7 +153,7 @@ export default function ProductListPage() {
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
         </select>
-        <label className="flex h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-slate-300 bg-card px-3 text-sm text-slate-700 transition hover:border-slate-400 has-[:checked]:border-amber-400 has-[:checked]:bg-amber-50 has-[:checked]:text-amber-900">
+        <label className="flex h-10 cursor-pointer items-center gap-2 rounded-[6px] border border-slate-300 bg-card px-3 text-sm text-slate-700 transition hover:border-slate-400 has-[:checked]:border-amber-400 has-[:checked]:bg-amber-50 has-[:checked]:text-amber-900">
           <input
             type="checkbox"
             checked={lowStock}
@@ -204,7 +204,7 @@ export default function ProductListPage() {
               Clear filters
             </Button>
           ) : canManage ? (
-            <Link to="/products/new" className="font-medium text-emerald-700 hover:underline">
+            <Link to="/products/new" className="font-medium text-link hover:underline">
               Add your first product
             </Link>
           ) : (
@@ -269,7 +269,7 @@ export default function ProductListPage() {
                         <div className="flex flex-col items-end gap-0.5 lg:flex-row lg:items-center lg:justify-end lg:gap-1">
                           <Link
                             to={`/products/${product.id}/edit`}
-                            className="rounded-md px-2 py-1 text-[13px] font-medium text-emerald-700 hover:bg-emerald-50"
+                            className="rounded-md px-2 py-1 text-[13px] font-medium text-link hover:bg-slate-100"
                           >
                             Edit
                           </Link>

@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import type { CartLine } from '../../hooks/useCart'
 import type { PricePreviewLine } from '../../types/api'
-import { formatMoney, UNIT_SHORT } from '../../utils/format'
-import { Icon } from '../ui/Icon'
+import { formatMoney, formatQuantity } from '../../utils/format'
 
 interface CartLineItemProps {
   line: CartLine
@@ -13,9 +12,11 @@ interface CartLineItemProps {
   error?: string
   /** Briefly highlights a line that was just added or incremented. */
   flash?: boolean
+  /** Whether the store bills beyond stock; when false the + button stops at the stock on hand. */
+  allowBeyondStock?: boolean
 }
 
-export function CartLineItem({ line, priced, onQuantityChange, onRemove, error, flash }: CartLineItemProps) {
+export function CartLineItem({ line, priced, onQuantityChange, onRemove, error, flash, allowBeyondStock = false }: CartLineItemProps) {
   const { product, quantity } = line
   // text being typed; null means "show the committed quantity"
   const [draft, setDraft] = useState<string | null>(null)
@@ -25,42 +26,37 @@ export function CartLineItem({ line, priced, onQuantityChange, onRemove, error, 
     const parsed = Number(text)
     setDraft(null)
     if (text.trim() === '' || Number.isNaN(parsed)) return
-    if (parsed !== quantity) onQuantityChange(parsed)
+    if (parsed === 0) onRemove()
+    else if (parsed !== quantity) onQuantityChange(parsed)
   }
 
-  const step = 1
+  const atStock = !allowBeyondStock && quantity >= product.stockQuantity
   const stepper =
-    'flex h-8 w-8 items-center justify-center text-slate-600 transition hover:bg-slate-200/70 hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent'
+    'flex h-8 w-8 items-center justify-center text-base text-ink transition hover:bg-slate-100 disabled:text-slate-300 disabled:hover:bg-transparent'
 
   return (
-    <li className={`-mx-2 rounded-lg px-2 py-3.5 ${flash ? 'row-flash' : ''}`}>
+    <li className={`border-b border-slate-200 px-5 py-4 ${flash ? 'row-flash' : ''}`}>
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="truncate font-display text-[15px] leading-snug font-semibold text-ink">{product.name}</div>
-          <div className="num mt-0.5 text-xs text-slate-500">
-            {formatMoney(product.price)} / {UNIT_SHORT[product.unit]}
-          </div>
-        </div>
-        <div className="shrink-0 text-right">
-          <div className="num font-display text-base font-semibold text-ink" aria-label={`Line total for ${product.name}`}>
-            {priced ? formatMoney(priced.lineTotal) : '…'}
-          </div>
-          {priced && priced.discountAmount > 0 && (
-            <div className="num text-[11px] font-medium text-emerald-700">−{formatMoney(priced.discountAmount)}</div>
-          )}
-        </div>
+        <span className="min-w-0 truncate text-[15px] leading-snug text-ink">{product.name}</span>
+        <span className="num shrink-0 text-[15px] text-ink" aria-label={`Line total for ${product.name}`}>
+          {priced ? formatMoney(priced.lineTotal) : '…'}
+        </span>
       </div>
 
-      <div className="mt-2.5 flex items-center gap-3">
-        <div className="inline-flex items-center overflow-hidden rounded-[9px] border border-slate-300 bg-card">
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <span className="num font-mono text-xs text-slate-400">
+          {formatMoney(product.price)}
+          {priced && <> · GST {formatQuantity(priced.taxRatePercent)}%</>}
+          {priced && priced.discountAmount > 0 && <span className="text-success"> · −{formatMoney(priced.discountAmount)}</span>}
+        </span>
+        <div className="inline-flex shrink-0 items-center rounded-[6px] border border-slate-200 bg-card">
           <button
             type="button"
-            aria-label={`Decrease quantity of ${product.name}`}
-            onClick={() => onQuantityChange(quantity - step)}
-            disabled={quantity - step <= 0}
+            aria-label={quantity <= 1 ? `Remove ${product.name}` : `Decrease quantity of ${product.name}`}
+            onClick={() => (quantity - 1 <= 0 ? onRemove() : onQuantityChange(quantity - 1))}
             className={stepper}
           >
-            <Icon name="minus" size={15} strokeWidth={2.25} />
+            −
           </button>
           <input
             aria-label={`Quantity of ${product.name}`}
@@ -74,30 +70,25 @@ export function CartLineItem({ line, priced, onQuantityChange, onRemove, error, 
                 commit()
               }
             }}
-            className="num h-8 w-12 border-x border-slate-200 bg-transparent text-center text-sm font-semibold text-ink focus:bg-white focus:outline-none"
+            className="num h-8 w-11 bg-transparent text-center text-[15px] text-ink focus:outline-none"
           />
           <button
             type="button"
             aria-label={`Increase quantity of ${product.name}`}
-            onClick={() => onQuantityChange(quantity + step)}
+            onClick={() => onQuantityChange(quantity + 1)}
+            disabled={atStock}
             className={stepper}
           >
-            <Icon name="plus" size={15} strokeWidth={2.25} />
+            +
           </button>
         </div>
-        <span className="text-xs text-slate-500">
-          {UNIT_SHORT[product.unit]} · <span className="num">{product.stockQuantity}</span> in stock
-        </span>
-        <button
-          type="button"
-          aria-label={`Remove ${product.name}`}
-          onClick={onRemove}
-          className="ml-auto flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-slate-400 transition hover:bg-red-50 hover:text-red-600"
-        >
-          <Icon name="trash" size={15} />
-          Remove
-        </button>
       </div>
+      {atStock && !error && (
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-amber-600">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+          All <span className="num">{formatQuantity(product.stockQuantity)}</span> in stock are in this sale
+        </p>
+      )}
       {error && (
         <p role="alert" className="mt-2 text-xs font-medium text-red-600">
           {error}

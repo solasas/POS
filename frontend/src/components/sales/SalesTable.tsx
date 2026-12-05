@@ -49,7 +49,7 @@ export function SalesTable({ sales }: { sales: SaleSummary[] }) {
               <td className="px-5 py-3.5 text-right whitespace-nowrap">
                 <Link
                   to={`/sales/${sale.id}`}
-                  className="rounded-md px-2 py-1 text-[13px] font-medium text-emerald-700 hover:bg-emerald-50"
+                  className="rounded-md px-2 py-1 text-[13px] font-medium text-link hover:bg-slate-100"
                 >
                   View
                 </Link>

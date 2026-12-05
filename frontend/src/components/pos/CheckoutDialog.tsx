@@ -1,15 +1,12 @@
-import { useRef, useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Modal } from '../ui/Modal'
 import { Button } from '../ui/Button'
 import { Alert } from '../ui/feedback'
 import { Icon } from '../ui/Icon'
 import type { IconName } from '../ui/Icon'
-import { toApiError } from '../../services/errors'
-import { salesService } from '../../services/salesService'
 import type { CartLine } from '../../hooks/useCart'
+import { noteShortcuts, toCents, useCheckout } from '../../hooks/useCheckout'
 import type { PaymentMethod, PricePreview, Sale } from '../../types/api'
-import { newIdempotencyKey } from '../../utils/idempotency'
 import { formatMoney } from '../../utils/format'
 import { CartTotals } from './CartTotals'
 
@@ -28,18 +25,6 @@ const METHODS: { value: PaymentMethod; label: string; hint: string; icon: IconNa
   { value: 'CARD', label: 'Card', hint: 'Confirm the card payment went through', icon: 'card' },
 ]
 
-/** Indian currency notes, used to offer "the customer gave a ₹500 note" shortcuts. */
-const NOTES = [10, 20, 50, 100, 200, 500, 2000]
-
-/** The smallest few notes that cover the total, e.g. ₹37 -> 50, 100, 200 (plus exact). */
-function noteShortcuts(total: number): number[] {
-  return NOTES.filter((note) => note >= total).slice(0, 3)
-}
-
-function toCents(value: number): number {
-  return Math.round(value * 100)
-}
-
 /**
  * Review, choose how the customer paid, and submit. UPI and card are *recorded* as confirmed by the
  * cashier; nothing is verified with a payment provider and no card or UPI credentials are handled.
@@ -47,13 +32,6 @@ function toCents(value: number): number {
 export function CheckoutDialog({ lines, preview, discountPercent, onClose, onCompleted }: CheckoutDialogProps) {
   const [method, setMethod] = useState<PaymentMethod>('CASH')
   const [tenderedText, setTenderedText] = useState('')
-  const [error, setError] = useState<{ message: string; code?: string } | null>(null)
-  const submitting = useRef(false)
-
-  // One key per logical attempt. The same basket + payment keeps its key, so a retry after a
-  // dropped connection returns the original sale instead of charging twice.
-  const attempt = useRef<{ signature: string; key: string } | null>(null)
-
   const tendered = tenderedText.trim() === '' ? null : Number(tenderedText)
   const tenderedValid = tendered !== null && Number.isFinite(tendered) && tendered >= 0
   const changeDue =
@@ -65,46 +43,18 @@ export function CheckoutDialog({ lines, preview, discountPercent, onClose, onCom
       ? (toCents(preview.grandTotal) - toCents(tendered)) / 100
       : null
 
-  const mutation = useMutation({
-    mutationFn: async () => {
-      const payload = {
-        items: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity })),
-        discountPercent,
-        payment: {
-          method,
-          ...(method === 'CASH' ? { amountTendered: tendered as number } : {}),
-        },
-      }
-      const signature = JSON.stringify(payload)
-      if (attempt.current?.signature !== signature) {
-        attempt.current = { signature, key: newIdempotencyKey() }
-      }
-      return salesService.checkout(payload, attempt.current.key)
-    },
-    onSuccess: (sale) => {
-      attempt.current = null
-      onCompleted(sale)
-    },
-    onError: (err) => {
-      const apiError = toApiError(err)
-      setError({ message: apiError.message, code: apiError.code })
-    },
-    onSettled: () => {
-      submitting.current = false
-    },
-  })
+  const checkout = useCheckout(onCompleted)
+  const error = checkout.error
 
   const canSubmit = method !== 'CASH' || (tenderedValid && shortBy === null)
 
   const submit = () => {
-    if (submitting.current || mutation.isPending || !canSubmit) return
-    submitting.current = true
-    setError(null)
-    mutation.mutate()
+    if (!canSubmit) return
+    checkout.submit({ lines, discountPercent, method, amountTendered: tendered ?? undefined })
   }
 
   return (
-    <Modal title="Confirm checkout" onClose={onClose} locked={mutation.isPending}>
+    <Modal title="Confirm checkout" onClose={onClose} locked={checkout.pending}>
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -113,7 +63,7 @@ export function CheckoutDialog({ lines, preview, discountPercent, onClose, onCom
         className="space-y-5"
       >
         <section aria-label="Items">
-          <ul className="max-h-40 divide-y divide-slate-100 overflow-y-auto rounded-xl bg-slate-100/60 px-4 text-sm">
+          <ul className="max-h-40 divide-y divide-slate-100 overflow-y-auto rounded-lg bg-slate-100/60 px-4 text-sm">
             {lines.map((line) => {
               const priced = preview.lines.find((p) => p.productId === line.product.id)
               return (
@@ -136,7 +86,7 @@ export function CheckoutDialog({ lines, preview, discountPercent, onClose, onCom
             {METHODS.map((option) => (
               <label
                 key={option.value}
-                className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 px-3 py-3 text-sm font-semibold transition focus-within:ring-4 focus-within:ring-emerald-600/15 ${
+                className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border-2 px-3 py-3 text-sm font-semibold transition focus-within:ring-4 focus-within:ring-emerald-600/15 ${
                   method === option.value
                     ? 'border-emerald-700 bg-emerald-50 text-emerald-900'
                     : 'border-slate-200 bg-card text-slate-700 hover:border-slate-300'
@@ -150,7 +100,7 @@ export function CheckoutDialog({ lines, preview, discountPercent, onClose, onCom
                   checked={method === option.value}
                   onChange={() => {
                     setMethod(option.value)
-                    setError(null)
+                    checkout.clearError()
                   }}
                   className="sr-only"
                 />
@@ -180,7 +130,7 @@ export function CheckoutDialog({ lines, preview, discountPercent, onClose, onCom
                 inputMode="decimal"
                 value={tenderedText}
                 onChange={(event) => setTenderedText(event.target.value)}
-                className="num block h-14 w-full rounded-xl border-2 border-slate-300 bg-card pr-4 pl-10 font-display text-2xl font-semibold text-ink transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none"
+                className="num block h-14 w-full rounded-lg border-2 border-slate-300 bg-card pr-4 pl-10 font-display text-2xl font-semibold text-ink transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none"
                 autoFocus
               />
             </div>
@@ -227,11 +177,11 @@ export function CheckoutDialog({ lines, preview, discountPercent, onClose, onCom
         )}
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Button variant="secondary" size="lg" onClick={onClose} disabled={mutation.isPending}>
+          <Button variant="secondary" size="lg" onClick={onClose} disabled={checkout.pending}>
             Back to cart
           </Button>
-          <Button type="submit" size="lg" disabled={!canSubmit || mutation.isPending}>
-            {mutation.isPending ? 'Processing…' : `Complete sale · ${formatMoney(preview.grandTotal)}`}
+          <Button type="submit" size="lg" disabled={!canSubmit || checkout.pending}>
+            {checkout.pending ? 'Processing…' : `Complete sale · ${formatMoney(preview.grandTotal)}`}
           </Button>
         </div>
       </form>
