@@ -52,7 +52,7 @@ export default function ReceiptPage() {
               aria-label="Paper width"
               value={width}
               onChange={(event) => setWidth(Number(event.target.value) as ReceiptWidth)}
-              className="h-10 rounded-[10px] border border-slate-300 bg-card px-3 text-sm focus:border-emerald-600 focus:outline-none"
+              className="h-10 rounded-[6px] border border-slate-300 bg-card px-3 text-sm focus:border-emerald-600 focus:outline-none"
             >
               <option value={58}>58 mm</option>
               <option value={80}>80 mm</option>

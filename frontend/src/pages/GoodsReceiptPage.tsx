@@ -63,7 +63,7 @@ export default function GoodsReceiptPage() {
                     <td className="num px-3 py-3.5 text-right">{formatQuantity(line.orderedQuantity)}</td>
                     <td className="num px-3 py-3.5 text-right">{formatQuantity(line.previouslyReceivedQuantity)}</td>
                     <td className="num px-3 py-3.5 text-right">{formatQuantity(line.deliveredQuantity)}</td>
-                    <td className="num px-3 py-3.5 text-right font-semibold text-emerald-700">{formatQuantity(line.acceptedQuantity)}</td>
+                    <td className="num px-3 py-3.5 text-right font-semibold text-success">{formatQuantity(line.acceptedQuantity)}</td>
                     <td className={`num px-3 py-3.5 text-right ${line.rejectedQuantity > 0 ? 'font-semibold text-red-600' : ''}`}>
                       {formatQuantity(line.rejectedQuantity)}
                     </td>
@@ -85,7 +85,7 @@ export default function GoodsReceiptPage() {
                     <span>
                       {change.productName}
                       {change.movementNo !== null && (
-                        <Link to={`/inventory/movements?movement=${change.movementId}`} className="ml-2 font-mono text-xs text-emerald-700 hover:underline">
+                        <Link to={`/inventory/movements?movement=${change.movementId}`} className="ml-2 font-mono text-xs text-link hover:underline">
                           MV-{String(change.movementNo).padStart(6, '0')}
                         </Link>
                       )}

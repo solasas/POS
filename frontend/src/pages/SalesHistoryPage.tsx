@@ -13,7 +13,7 @@ import { hasRole } from '../utils/format'
 
 const PAGE_SIZE = 10
 const controlClass =
-  'h-10 rounded-[10px] border border-slate-300 bg-card px-3 text-sm text-ink transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none'
+  'h-10 rounded-[6px] border border-slate-300 bg-card px-3 text-sm text-ink transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none'
 
 /** Local calendar day boundaries as ISO instants, so "from/to" mean the cashier's own days. */
 function startOfDay(date: string): string {

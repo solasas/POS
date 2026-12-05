@@ -51,7 +51,7 @@ export default function SaleDetailPage() {
                 href={`/receipt/${encodeURIComponent(sale.data.saleNumber)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-emerald-700 px-4 text-sm font-medium text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] hover:bg-emerald-800"
+                className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-emerald-700 px-4 text-sm font-medium text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] hover:bg-emerald-800"
               >
                 <Icon name="printer" size={17} />
                 Open receipt
@@ -112,7 +112,7 @@ export default function SaleDetailPage() {
                   <Line label="Cost of goods" value={formatMoney(sale.data.costTotal)} />
                   <div className="flex justify-between text-sm font-semibold">
                     <dt className="text-slate-700">Profit</dt>
-                    <dd className={`num ${sale.data.profit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
+                    <dd className={`num ${sale.data.profit < 0 ? 'text-red-600' : 'text-success'}`}>
                       {formatMoney(sale.data.profit)}
                     </dd>
                   </div>
