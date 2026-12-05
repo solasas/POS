@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { Alert, Badge, Spinner } from '../components/ui/feedback'
@@ -14,6 +15,35 @@ function Line({ label, value, strong = false }: { label: string; value: string; 
       </dt>
       <dd className={`num ${strong ? 'font-display text-3xl leading-none font-bold text-ink' : 'text-ink'}`}>{value}</dd>
     </div>
+  )
+}
+
+/** Cost and profit, masked until asked for: the screen may be visible to customers. */
+function ProfitBox({ costTotal, profit }: { costTotal: number; profit: number }) {
+  const [revealed, setRevealed] = useState(false)
+  if (!revealed) {
+    return (
+      <button
+        type="button"
+        onClick={() => setRevealed(true)}
+        className="mt-5 w-full rounded-lg bg-slate-100 px-4 py-3 text-left text-sm font-medium text-link hover:bg-slate-200/70"
+      >
+        Show cost and profit
+      </button>
+    )
+  }
+  return (
+    <dl className="mt-5 space-y-2 rounded-lg bg-slate-100 px-4 py-3" aria-label="Profit">
+      <Line label="Cost of goods" value={formatMoney(costTotal)} />
+      <div className="flex justify-between text-sm font-semibold">
+        <dt className="text-slate-700">Profit</dt>
+        <dd className={`num ${profit < 0 ? 'text-red-600' : 'text-success'}`}>{formatMoney(profit)}</dd>
+      </div>
+      <p className="text-[11px] leading-snug text-slate-500">Sales excluding tax, less the cost price recorded when this was sold.</p>
+      <button type="button" onClick={() => setRevealed(false)} className="text-[12px] font-medium text-link hover:underline">
+        Hide
+      </button>
+    </dl>
   )
 }
 
@@ -105,18 +135,7 @@ export default function SaleDetailPage() {
                 <Line label="Total" value={formatMoney(sale.data.grandTotal)} strong />
               </dl>
               {sale.data.profit !== null && sale.data.costTotal !== null && (
-                <dl className="mt-5 space-y-2 rounded-lg bg-slate-100 px-4 py-3" aria-label="Profit">
-                  <Line label="Cost of goods" value={formatMoney(sale.data.costTotal)} />
-                  <div className="flex justify-between text-sm font-semibold">
-                    <dt className="text-slate-700">Profit</dt>
-                    <dd className={`num ${sale.data.profit < 0 ? 'text-red-600' : 'text-success'}`}>
-                      {formatMoney(sale.data.profit)}
-                    </dd>
-                  </div>
-                  <p className="text-[11px] leading-snug text-slate-500">
-                    Sales excluding tax, less the cost price recorded when this was sold.
-                  </p>
-                </dl>
+                <ProfitBox costTotal={sale.data.costTotal} profit={sale.data.profit} />
               )}
             </section>
 
