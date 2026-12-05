@@ -79,7 +79,8 @@ public class InventoryService {
         }
 
         BigDecimal after = before.add(change);
-        if (after.signum() < 0 && !settingsService.isNegativeStockAllowed()) {
+        // stock never goes below zero, even when billing beyond stock is switched on
+        if (after.signum() < 0) {
             throw InventoryException.wouldGoNegative(product.getName(),
                     before.stripTrailingZeros().toPlainString(), change.stripTrailingZeros().toPlainString());
         }

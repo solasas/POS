@@ -26,9 +26,9 @@ const DISCOUNTS = [0, 5, 10, 15]
 function StockLabel({ product, allowBeyondStock }: { product: PosProduct; allowBeyondStock: boolean }) {
   if (product.stockQuantity <= 0) {
     return (
-      <span className={`flex items-center gap-1.5 text-xs ${allowBeyondStock ? 'text-oversold' : 'text-red-600'}`}>
-        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${allowBeyondStock ? 'bg-oversold' : 'bg-red-500'}`} />
-        {product.stockQuantity < 0 ? `Oversold · ${formatQuantity(product.stockQuantity)}` : 'Out of stock'}
+      <span className={`flex items-center gap-1.5 text-xs ${allowBeyondStock ? 'text-amber-600' : 'text-red-600'}`}>
+        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${allowBeyondStock ? 'bg-amber-400' : 'bg-red-500'}`} />
+        Out of stock
       </span>
     )
   }
@@ -69,12 +69,12 @@ function ProductGrid({
               type="button"
               onClick={() => onSelect(product)}
               aria-disabled={unavailable || undefined}
-              className={`flex h-full min-h-[110px] w-full flex-col rounded-[8px] bg-card p-3.5 text-left shadow-[0_0_0_1px_#ebebeb] transition hover:shadow-[0_0_0_1px_#a1a1a1] active:translate-y-px ${
+              className={`flex h-full min-h-[110px] w-full flex-col rounded-[8px] bg-card p-3.5 text-left shadow-[0_0_0_1px_var(--color-slate-200)] transition hover:shadow-[0_0_0_1px_var(--color-slate-400)] active:translate-y-px ${
                 unavailable ? 'opacity-75' : ''
               }`}
             >
               <span className="text-[15px] leading-snug text-ink">{product.name}</span>
-              <span className="mt-1.5 font-mono text-xs text-slate-400">{product.sku}</span>
+              {product.barcode && <span className="mt-1.5 font-mono text-xs text-slate-400">{product.barcode}</span>}
               <span className="mt-auto flex items-end justify-between gap-2 pt-3">
                 <span className="num text-[15px] font-semibold text-ink">{formatMoney(product.price)}</span>
                 <StockLabel product={product} allowBeyondStock={allowBeyondStock} />
@@ -157,7 +157,7 @@ export default function PosPage() {
     } catch (error) {
       const apiError = toApiError(error)
       if (apiError.status === 404) {
-        // not an exact barcode/SKU: if text search narrowed to exactly one product, use that
+        // not an exact barcode: if text search narrowed to exactly one product, use that
         const only = search.data && search.data.length === 1 && term === code ? search.data[0] : null
         if (only) {
           addProduct(only)
@@ -256,10 +256,10 @@ export default function PosPage() {
 
   const empty = cart.lines.length === 0
   const chip = (active: boolean) =>
-    `h-9 rounded-full px-3.5 text-sm transition ${active ? 'bg-ink text-white' : 'bg-card text-ink shadow-[0_0_0_1px_#ebebeb] hover:bg-slate-50'}`
+    `h-9 rounded-full px-3.5 text-sm transition ${active ? 'bg-ink text-white' : 'bg-card text-ink shadow-[0_0_0_1px_var(--color-slate-200)] hover:bg-slate-50'}`
   const box = (active: boolean) =>
     `num h-11 rounded-[6px] text-[15px] transition disabled:cursor-not-allowed disabled:opacity-40 ${
-      active ? 'bg-ink text-white' : 'bg-card text-ink shadow-[0_0_0_1px_#ebebeb] hover:bg-slate-50'
+      active ? 'bg-ink text-white' : 'bg-card text-ink shadow-[0_0_0_1px_var(--color-slate-200)] hover:bg-slate-50'
     }`
 
   return (
@@ -312,7 +312,7 @@ export default function PosPage() {
         {showResults && search.isError && <Alert>Search failed: {toApiError(search.error).message}</Alert>}
         {showResults && search.data && search.data.length === 0 && (
           <EmptyState title={`No products match "${text.trim()}"`} illustration="search">
-            Check the spelling, or try the SKU or barcode.
+            Check the spelling, or try the barcode.
           </EmptyState>
         )}
         {showResults && search.data && search.data.length > 0 && (
@@ -414,7 +414,7 @@ export default function PosPage() {
                           setTendered(null)
                         }}
                         className={`h-8 min-w-12 rounded-[6px] px-2.5 text-[13px] transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                          discountPercent === value ? 'bg-ink text-white' : 'bg-card text-ink shadow-[0_0_0_1px_#ebebeb] hover:bg-slate-100'
+                          discountPercent === value ? 'bg-ink text-white' : 'bg-card text-ink shadow-[0_0_0_1px_var(--color-slate-200)] hover:bg-slate-100'
                         }`}
                       >
                         {value === 0 ? 'None' : `${value}%`}

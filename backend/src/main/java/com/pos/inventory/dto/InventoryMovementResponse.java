@@ -7,7 +7,7 @@ import java.util.UUID;
 import com.pos.inventory.entity.AdjustmentReason;
 import com.pos.inventory.entity.MovementType;
 
-/** One ledger entry, with the sale / receipt / order it belongs to and who made it. */
+/** One ledger entry, with the sale (or historical delivery) it belongs to and who made it. */
 public record InventoryMovementResponse(
         UUID id,
         Long movementNo,
@@ -21,10 +21,9 @@ public record InventoryMovementResponse(
         AdjustmentReason reasonCode,
         String reason,
         Related related,
-        String purchaseOrderNumber,
         ActorRef actor) {
 
-    public record ProductRef(UUID id, String name, String sku, String unit) {
+    public record ProductRef(UUID id, String name, String unit) {
     }
 
     /** {@code type} is SALE, GOODS_RECEIPT or ADJUSTMENT (an adjustment relates to itself). */

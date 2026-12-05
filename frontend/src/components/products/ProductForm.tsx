@@ -22,12 +22,11 @@ interface ProductFormProps {
 }
 
 const FIELD_NAMES = [
-  'sku', 'barcode', 'name', 'description', 'categoryId', 'unit', 'price', 'costPrice', 'lowStockThreshold',
+  'barcode', 'name', 'description', 'categoryId', 'unit', 'price', 'costPrice', 'lowStockThreshold',
 ] as const
 
 function defaults(product?: Product): ProductFormValues {
   return {
-    sku: product?.sku ?? '',
     barcode: product?.barcode ?? '',
     name: product?.name ?? '',
     description: product?.description ?? '',
@@ -87,7 +86,6 @@ export function ProductForm({ categories, product, onSubmit, onCancel }: Product
 
       <Section title="Identity" description="How this product is named and found at the till.">
         <div className="grid gap-4 md:grid-cols-2">
-          <TextField label="SKU" error={errors.sku?.message} className="font-mono" {...register('sku')} />
           <TextField
             label="Barcode"
             hint="Optional. Must be unique when set."

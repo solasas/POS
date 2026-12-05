@@ -24,7 +24,6 @@ import com.pos.catalog.exception.CatalogConflictException;
 import com.pos.catalog.exception.CatalogEntryNotFoundException;
 import com.pos.catalog.exception.CatalogValidationException;
 import com.pos.inventory.exception.InventoryException;
-import com.pos.purchasing.exception.PurchasingException;
 import com.pos.sales.exception.SaleException;
 
 @RestControllerAdvice
@@ -49,13 +48,6 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(SaleException.class)
     public ResponseEntity<ApiError> handleSale(SaleException ex) {
-        Map<String, String> fieldErrors = ex.getField() == null ? null : Map.of(ex.getField(), ex.getMessage());
-        return ResponseEntity.status(ex.getStatus()).body(ApiError.of(
-                ex.getStatus().value(), ex.getStatus().getReasonPhrase(), ex.getMessage(), ex.getCode(), fieldErrors));
-    }
-
-    @ExceptionHandler(PurchasingException.class)
-    public ResponseEntity<ApiError> handlePurchasing(PurchasingException ex) {
         Map<String, String> fieldErrors = ex.getField() == null ? null : Map.of(ex.getField(), ex.getMessage());
         return ResponseEntity.status(ex.getStatus()).body(ApiError.of(
                 ex.getStatus().value(), ex.getStatus().getReasonPhrase(), ex.getMessage(), ex.getCode(), fieldErrors));

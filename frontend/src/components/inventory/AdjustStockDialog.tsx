@@ -14,7 +14,6 @@ import { formatQuantity, UNIT_SHORT } from '../../utils/format'
 export interface AdjustableProduct {
   id: string
   name: string
-  sku: string
   unit: UnitOfMeasure
   stockQuantity: number
 }
@@ -60,7 +59,7 @@ export function AdjustStockDialog({ product, onClose, onAdjusted }: AdjustStockD
     }))
 
   const review = () => {
-    const found = validateAdjustment(values, product.unit)
+    const found = validateAdjustment(values, product.unit, product.stockQuantity)
     setErrors(found)
     if (Object.keys(found).length === 0) setConfirming(true)
   }

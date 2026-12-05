@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { SalesSummary } from '../../types/api'
 import { TodayCard } from './TodayCard'
 
@@ -11,11 +12,15 @@ const base: SalesSummary = {
 }
 
 describe('TodayCard', () => {
-  it('shows profit to managers', () => {
+  it('keeps profit masked until a manager asks to see it', async () => {
     render(<TodayCard summary={{ ...base, costTotal: 800, profit: 380.5 }} loading={false} />)
 
     expect(screen.getByText('Profit')).toBeInTheDocument()
+    expect(screen.queryByText('₹380.50')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Show' }))
     expect(screen.getByText('₹380.50')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Hide' }))
+    expect(screen.queryByText('₹380.50')).not.toBeInTheDocument()
   })
 
   it('hides profit entirely for cashiers (no cost data is returned)', () => {
@@ -25,8 +30,9 @@ describe('TodayCard', () => {
     expect(screen.getByText('Average bill')).toBeInTheDocument()
   })
 
-  it('shows a loss in red', () => {
+  it('shows a loss in red', async () => {
     render(<TodayCard summary={{ ...base, costTotal: 1500, profit: -250 }} loading={false} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Show' }))
 
     expect(screen.getByText('-₹250.00')).toHaveClass('text-red-600')
   })

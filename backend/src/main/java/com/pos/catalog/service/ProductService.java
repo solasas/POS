@@ -54,17 +54,13 @@ public class ProductService {
 
     @Transactional
     public ProductResponse create(ProductRequest request) {
-        String sku = normalizeSku(request.sku());
         String barcode = normalizeBarcode(request.barcode());
-        if (productRepository.existsBySku(sku)) {
-            throw new CatalogConflictException("sku", "SKU '" + sku + "' is already in use");
-        }
         if (barcode != null && productRepository.existsByBarcode(barcode)) {
             throw new CatalogConflictException("barcode", "Barcode '" + barcode + "' is already in use");
         }
 
         Product product = Product.builder().build();
-        apply(product, request, sku, barcode);
+        apply(product, request, barcode);
         // stock starts at zero by construction (Product default); only inventory features change it
         return ProductResponse.from(productRepository.save(product));
     }
@@ -72,16 +68,12 @@ public class ProductService {
     @Transactional
     public ProductResponse update(UUID id, ProductRequest request) {
         Product product = find(id);
-        String sku = normalizeSku(request.sku());
         String barcode = normalizeBarcode(request.barcode());
-        if (productRepository.existsBySkuAndIdNot(sku, id)) {
-            throw new CatalogConflictException("sku", "SKU '" + sku + "' is already in use");
-        }
         if (barcode != null && productRepository.existsByBarcodeAndIdNot(barcode, id)) {
             throw new CatalogConflictException("barcode", "Barcode '" + barcode + "' is already in use");
         }
 
-        apply(product, request, sku, barcode);
+        apply(product, request, barcode);
         return ProductResponse.from(product);
     }
 
@@ -92,7 +84,7 @@ public class ProductService {
         return ProductResponse.from(product);
     }
 
-    private void apply(Product product, ProductRequest request, String sku, String barcode) {
+    private void apply(Product product, ProductRequest request, String barcode) {
         Category category = categoryRepository.findById(request.categoryId())
                 .orElseThrow(() -> new CatalogValidationException("categoryId", "Category does not exist"));
         // allow keeping a product in its current category even if that category was deactivated
@@ -102,7 +94,6 @@ public class ProductService {
             throw new CatalogValidationException("categoryId", "Category is inactive");
         }
 
-        product.setSku(sku);
         product.setBarcode(barcode);
         product.setName(request.name().trim());
         product.setDescription(blankToNull(request.description()));
@@ -116,11 +107,6 @@ public class ProductService {
     private Product find(UUID id) {
         return productRepository.findByIdWithCategory(id)
                 .orElseThrow(() -> new CatalogEntryNotFoundException("Product", id));
-    }
-
-    /** SKUs are case-insensitive in practice, so store them upper-cased to make uniqueness reliable. */
-    private static String normalizeSku(String sku) {
-        return sku.trim().toUpperCase();
     }
 
     /** A blank barcode means "none"; storing "" would collide on the unique constraint. */

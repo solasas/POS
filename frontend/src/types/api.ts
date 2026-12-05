@@ -32,7 +32,6 @@ export interface CategoryInput {
 
 export interface Product {
   id: string
-  sku: string
   barcode: string | null
   name: string
   description: string | null
@@ -50,7 +49,6 @@ export interface Product {
 }
 
 export interface ProductInput {
-  sku: string
   barcode: string | null
   name: string
   description: string | null
@@ -78,7 +76,7 @@ export interface ApiErrorBody {
   fieldErrors?: Record<string, string>
 }
 
-export type ProductSortKey = 'name' | 'sku' | 'price' | 'stock' | 'createdAt'
+export type ProductSortKey = 'name' | 'price' | 'stock' | 'createdAt'
 
 export interface ProductQuery {
   search?: string
@@ -106,7 +104,6 @@ export type SaleStatus = 'COMPLETED' | 'VOIDED'
 export interface PosProduct {
   id: string
   name: string
-  sku: string
   barcode: string | null
   categoryName: string
   unit: UnitOfMeasure
@@ -154,7 +151,6 @@ export interface CheckoutPayload {
 export interface SaleItem {
   productId: string
   name: string
-  sku: string
   barcode: string | null
   unit: UnitOfMeasure
   quantity: number
@@ -238,188 +234,11 @@ export interface StoreSettings {
   updatedBy: string | null
 }
 
-// ---- Suppliers --------------------------------------------------------------------------
-
-export interface Supplier {
-  id: string
-  code: string
-  name: string
-  contactPerson: string
-  phone: string
-  email: string
-  address: string
-  taxNumber: string | null
-  notes: string | null
-  active: boolean
-  createdAt: string
-  updatedAt: string
-}
-
-export interface SupplierInput {
-  code: string
-  name: string
-  contactPerson: string
-  phone: string
-  email: string
-  address: string
-  taxNumber: string | null
-  notes: string | null
-}
-
-export interface SupplierQuery {
-  search?: string
-  active?: boolean
-  page?: number
-  size?: number
-}
-
-// ---- Purchase orders ------------------------------------------------------------------------
-
-export type PurchaseOrderStatus = 'DRAFT' | 'APPROVED' | 'PARTIALLY_RECEIVED' | 'RECEIVED' | 'CANCELLED'
-
-export interface PurchaseOrderItem {
-  id: string
-  lineNumber: number
-  productId: string
-  productName: string
-  sku: string
-  unit: UnitOfMeasure
-  orderedQuantity: number
-  receivedQuantity: number
-  outstandingQuantity: number
-  unitCost: number
-  discountAmount: number
-  taxRatePercent: number
-  taxAmount: number
-  lineTotal: number
-}
-
-export interface PurchaseOrder {
-  id: string
-  poNumber: string
-  status: PurchaseOrderStatus
-  supplier: { id: string; code: string; name: string; active: boolean }
-  orderDate: string
-  expectedDeliveryDate: string | null
-  notes: string | null
-  subtotal: number
-  discountTotal: number
-  taxTotal: number
-  grandTotal: number
-  createdBy: string
-  createdByName: string
-  approvedBy: string | null
-  approvedByName: string | null
-  approvedAt: string | null
-  cancelledByName: string | null
-  cancelledAt: string | null
-  cancelReason: string | null
-  items: PurchaseOrderItem[]
-  receiptCount: number
-  createdAt: string
-  updatedAt: string
-}
-
-export interface PurchaseOrderSummary {
-  id: string
-  poNumber: string
-  status: PurchaseOrderStatus
-  supplierId: string
-  supplierCode: string
-  supplierName: string
-  orderDate: string
-  expectedDeliveryDate: string | null
-  lineCount: number
-  outstandingLines: number
-  grandTotal: number
-  createdAt: string
-}
-
-export interface PurchaseOrderLineInput {
-  productId: string
-  quantity: number
-  unitCost: number
-  discountAmount?: number
-  taxRatePercent?: number
-}
-
-export interface PurchaseOrderInput {
-  supplierId: string
-  expectedDeliveryDate: string | null
-  notes: string | null
-  items: PurchaseOrderLineInput[]
-}
-
-export interface PurchaseOrderQuery {
-  status?: PurchaseOrderStatus
-  supplierId?: string
-  search?: string
-  from?: string
-  to?: string
-  page?: number
-  size?: number
-}
-
-// ---- Goods receiving -----------------------------------------------------------------------------
-
-export interface GoodsReceiptLineInput {
-  purchaseOrderItemId: string
-  deliveredQuantity: number
-  acceptedQuantity: number
-  rejectedQuantity: number
-  discrepancyReason?: string | null
-}
-
-export interface GoodsReceiptInput {
-  deliveryNoteNumber: string | null
-  notes: string | null
-  lines: GoodsReceiptLineInput[]
-}
-
-export interface GoodsReceipt {
-  id: string
-  receiptNumber: string
-  purchaseOrderId: string
-  poNumber: string
-  orderStatus: PurchaseOrderStatus
-  supplierId: string
-  supplierName: string
-  receivedAt: string
-  receivedBy: string
-  receivedByName: string
-  deliveryNoteNumber: string | null
-  notes: string | null
-  status: string
-  lines: {
-    purchaseOrderItemId: string
-    productId: string
-    productName: string
-    sku: string
-    orderedQuantity: number
-    previouslyReceivedQuantity: number
-    deliveredQuantity: number
-    acceptedQuantity: number
-    rejectedQuantity: number
-    unitCost: number
-    discrepancyReason: string | null
-  }[]
-  stockChanges: {
-    productId: string
-    productName: string
-    quantityChange: number
-    stockBefore: number
-    stockAfter: number
-    movementId: string
-    movementNo: number | null
-  }[]
-  outstanding: { purchaseOrderItemId: string; productName: string; sku: string; outstandingQuantity: number }[]
-}
-
 // ---- Inventory -----------------------------------------------------------------------------------
 
-export type AdjustmentReason = 'DAMAGED' | 'EXPIRED' | 'LOST' | 'FOUND' | 'COUNT_CORRECTION' | 'OTHER'
+export type AdjustmentReason = 'RECEIVED' | 'DAMAGED' | 'EXPIRED' | 'LOST' | 'FOUND' | 'COUNT_CORRECTION' | 'OTHER'
 export type MovementType = 'SALE' | 'PURCHASE_RECEIPT' | 'ADJUSTMENT'
-export type StockStatus = 'OVERSOLD' | 'OUT_OF_STOCK' | 'LOW_STOCK' | 'IN_STOCK'
+export type StockStatus = 'OUT_OF_STOCK' | 'LOW_STOCK' | 'IN_STOCK'
 
 export interface AdjustmentInput {
   productId: string
@@ -435,7 +254,7 @@ export interface InventoryMovement {
   movementNo: number | null
   reference: string | null
   createdAt: string
-  product: { id: string; name: string; sku: string; unit: string }
+  product: { id: string; name: string; unit: string }
   movementType: MovementType
   quantityChange: number
   stockBefore: number
@@ -443,14 +262,12 @@ export interface InventoryMovement {
   reasonCode: AdjustmentReason | null
   reason: string | null
   related: { type: 'SALE' | 'GOODS_RECEIPT' | 'ADJUSTMENT'; id: string; number: string | null }
-  purchaseOrderNumber: string | null
   actor: { id: string; name: string }
 }
 
 export interface InventoryItem {
   productId: string
   name: string
-  sku: string
   barcode: string | null
   categoryName: string
   unit: UnitOfMeasure
@@ -458,29 +275,14 @@ export interface InventoryItem {
   stockQuantity: number
   lowStockThreshold: number
   stockStatus: StockStatus
-  onOrderQuantity: number
   latestMovement: { type: MovementType; quantityChange: number; at: string; reference: string | null } | null
-}
-
-export interface InventoryOrderRef {
-  id: string
-  poNumber: string
-  supplierName: string
-  status: PurchaseOrderStatus
-  expectedDeliveryDate: string | null
-  lastReceivedAt: string | null
-  outstandingLines: number
 }
 
 export interface InventorySummary {
   activeProducts: number
   outOfStockProducts: number
-  oversoldProducts: number
   lowStockProducts: number
   unitsOnHand: { unit: UnitOfMeasure; quantity: number; productCount: number }[]
-  outstandingOrderCount: number
-  outstandingOrders: InventoryOrderRef[]
-  recentlyReceivedOrders: InventoryOrderRef[]
   recentMovements: InventoryMovement[]
 }
 
@@ -489,7 +291,7 @@ export interface InventoryQuery {
   categoryId?: string
   status?: StockStatus
   active?: boolean
-  sortBy?: 'name' | 'sku' | 'stock' | 'threshold'
+  sortBy?: 'name' | 'stock' | 'threshold'
   direction?: 'asc' | 'desc'
   page?: number
   size?: number
@@ -497,7 +299,6 @@ export interface InventoryQuery {
 
 export interface MovementQuery {
   productId?: string
-  sku?: string
   type?: MovementType
   from?: string
   to?: string

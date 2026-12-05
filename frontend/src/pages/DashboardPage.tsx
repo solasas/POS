@@ -56,7 +56,12 @@ function ManagerToday() {
     queryFn: () => inventoryService.items({ status: 'OUT_OF_STOCK', active: true, sortBy: 'name', size: 2 }),
     enabled: (summary.data?.outOfStockProducts ?? 0) > 0,
   })
-  const items = summary.data ? buildQueue(summary.data, new Date(), outOfStock.data?.content.map((item) => item.name)) : []
+  const sales = useQuery({
+    queryKey: ['dashboard', 'today', new Date().toDateString()],
+    queryFn: () => salesService.summary(localDayRange()),
+    refetchInterval: 60_000,
+  })
+  const items = summary.data ? buildQueue(summary.data, outOfStock.data?.content.map((item) => item.name)) : []
   const label = todayLabel.format(new Date()).replace(/,/g, '').toUpperCase().replace(/(\d{2}):(\d{2})$/, '· $1:$2')
 
   return (
@@ -73,11 +78,11 @@ function ManagerToday() {
           </h1>
         </div>
         <div className="flex gap-2">
-          <Link to="/inventory" className="inline-flex h-9 items-center rounded-[6px] bg-card px-3.5 text-sm font-medium shadow-[0_0_0_1px_#ebebeb] hover:bg-slate-50">
+          <Link to="/inventory" className="inline-flex h-9 items-center rounded-[6px] bg-card px-3.5 text-sm font-medium shadow-[0_0_0_1px_var(--color-slate-200)] hover:bg-slate-50">
             Adjust stock
           </Link>
-          <Link to="/purchase-orders/new" className="inline-flex h-9 items-center rounded-[6px] bg-ink px-3.5 text-sm font-medium text-white hover:bg-slate-700">
-            New purchase order
+          <Link to="/pos" className="inline-flex h-9 items-center rounded-[6px] bg-ink px-3.5 text-sm font-medium text-white hover:bg-slate-700">
+            Open point of sale
           </Link>
         </div>
       </div>
@@ -85,7 +90,9 @@ function ManagerToday() {
       {summary.isError && <Alert>Could not load the day's tasks: {errorMessage(summary.error)}</Alert>}
 
       <div className="flex flex-wrap items-start gap-6">
-        <div className="min-w-0 flex-[2_1_540px]">
+        <div className="flex min-w-0 flex-[2_1_540px] flex-col gap-6">
+          {sales.isError && <Alert>Could not load today's sales: {errorMessage(sales.error)}</Alert>}
+          <TodayCard summary={sales.data} loading={sales.isPending} />
           <AttentionQueue items={items} loading={summary.isPending} />
         </div>
         <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-6">

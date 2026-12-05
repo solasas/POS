@@ -12,7 +12,7 @@ interface StockPolicyToggleProps {
 
 /**
  * "Bill even when out of stock": a store-wide switch. When on, a bill is never blocked by missing
- * stock; the balance simply goes negative and is made good when stock is received.
+ * stock; the sale goes through and stock stops at zero instead of going negative.
  */
 export function StockPolicyToggle({ enabled, canChange }: StockPolicyToggleProps) {
   const queryClient = useQueryClient()
@@ -73,7 +73,7 @@ export function StockPolicyToggle({ enabled, canChange }: StockPolicyToggleProps
           {enabled ? (
             <>
               <Icon name="info" size={13} className="mr-1 inline -translate-y-px" />
-              Stock can go below zero. Receive stock later from Products → Stock to correct the balance.
+              Sales go through even when the shelf shows none; stock stays at zero, never below.
             </>
           ) : (
             'Items with no stock cannot be billed.'

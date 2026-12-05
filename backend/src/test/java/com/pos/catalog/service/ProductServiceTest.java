@@ -44,14 +44,13 @@ class ProductServiceTest {
         category = Category.builder().id(UUID.randomUUID()).name("Dairy").active(true).build();
     }
 
-    private ProductRequest request(String sku, String barcode) {
-        return new ProductRequest(sku, barcode, "  Whole Milk  ", " 1L carton ", category.getId(),
+    private ProductRequest request(String barcode) {
+        return new ProductRequest(barcode, "  Whole Milk  ", " 1L carton ", category.getId(),
                 UnitOfMeasure.LITRE, new BigDecimal("1.99"), new BigDecimal("1.10"), new BigDecimal("5"));
     }
 
     @Test
     void createNormalizesInputAndStartsWithZeroStock() {
-        when(productRepository.existsBySku("MILK-1")).thenReturn(false);
         when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
         when(productRepository.save(any(Product.class))).thenAnswer(inv -> {
             Product p = inv.getArgument(0);
@@ -59,12 +58,11 @@ class ProductServiceTest {
             return p;
         });
 
-        service.create(request("  milk-1 ", "   "));
+        service.create(request("   "));
 
         ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
         verify(productRepository).save(saved.capture());
         Product product = saved.getValue();
-        assertThat(product.getSku()).isEqualTo("MILK-1");
         assertThat(product.getBarcode()).isNull();
         assertThat(product.getName()).isEqualTo("Whole Milk");
         assertThat(product.getDescription()).isEqualTo("1L carton");
@@ -73,21 +71,10 @@ class ProductServiceTest {
     }
 
     @Test
-    void createRejectsADuplicateSkuBeforeTouchingTheDatabase() {
-        when(productRepository.existsBySku("MILK-1")).thenReturn(true);
-
-        assertThatThrownBy(() -> service.create(request("milk-1", null)))
-                .isInstanceOfSatisfying(CatalogConflictException.class,
-                        ex -> assertThat(ex.getField()).isEqualTo("sku"));
-        verify(productRepository, never()).save(any());
-    }
-
-    @Test
     void createRejectsADuplicateBarcode() {
-        when(productRepository.existsBySku("MILK-1")).thenReturn(false);
         when(productRepository.existsByBarcode("123")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.create(request("MILK-1", "123")))
+        assertThatThrownBy(() -> service.create(request("123")))
                 .isInstanceOfSatisfying(CatalogConflictException.class,
                         ex -> assertThat(ex.getField()).isEqualTo("barcode"));
     }
@@ -96,7 +83,7 @@ class ProductServiceTest {
     void createRejectsAMissingCategory() {
         when(categoryRepository.findById(category.getId())).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.create(request("MILK-1", null)))
+        assertThatThrownBy(() -> service.create(request(null)))
                 .isInstanceOfSatisfying(CatalogValidationException.class,
                         ex -> assertThat(ex.getField()).isEqualTo("categoryId"));
     }
@@ -106,7 +93,7 @@ class ProductServiceTest {
         category.setActive(false);
         when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
 
-        assertThatThrownBy(() -> service.create(request("MILK-1", null)))
+        assertThatThrownBy(() -> service.create(request(null)))
                 .isInstanceOf(CatalogValidationException.class)
                 .hasMessageContaining("inactive");
     }
@@ -114,14 +101,14 @@ class ProductServiceTest {
     @Test
     void updateKeepsAProductInItsCategoryEvenAfterTheCategoryWasDeactivated() {
         category.setActive(false);
-        Product existing = Product.builder().id(UUID.randomUUID()).sku("OLD").name("Old")
+        Product existing = Product.builder().id(UUID.randomUUID()).name("Old")
                 .category(category).unit(UnitOfMeasure.PIECE).price(BigDecimal.ONE).build();
         when(productRepository.findByIdWithCategory(existing.getId())).thenReturn(Optional.of(existing));
         when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
 
-        service.update(existing.getId(), request("new", null));
+        service.update(existing.getId(), request(null));
 
-        assertThat(existing.getSku()).isEqualTo("NEW");
+        assertThat(existing.getName()).isEqualTo("Whole Milk");
         assertThat(existing.getUnit()).isEqualTo(UnitOfMeasure.LITRE);
     }
 

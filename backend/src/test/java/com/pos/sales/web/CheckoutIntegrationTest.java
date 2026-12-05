@@ -343,15 +343,13 @@ class CheckoutIntegrationTest {
         Product edited = fixtures.reload(p);
         edited.setName("Renamed Later");
         edited.setPrice(new BigDecimal("99.99"));
-        edited.setSku("CHANGED-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
         edited.setActive(false);
         productRepository.saveAndFlush(edited);
 
         client.get(cashierAuth, "/api/sales/{id}", saleId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].name", equalTo(originalName)))
-                .andExpect(jsonPath("$.items[0].unitPrice", equalTo(9.99)))
-                .andExpect(jsonPath("$.items[0].sku", equalTo(p.getSku())));
+                .andExpect(jsonPath("$.items[0].unitPrice", equalTo(9.99)));
         client.get(cashierAuth, "/api/sales/receipt/{n}", saleNumber)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sale.items[0].name", equalTo(originalName)))
@@ -508,9 +506,6 @@ class CheckoutIntegrationTest {
                 .andExpect(jsonPath("$.id", equalTo(active.getId().toString())))
                 .andExpect(jsonPath("$.available", equalTo(true)))
                 .andExpect(jsonPath("$.wholeQuantitiesOnly", equalTo(true)));
-        client.get(cashierAuth, "/api/pos/products/barcode/{b}", active.getSku().toLowerCase())
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id", equalTo(active.getId().toString())));
         client.get(cashierAuth, "/api/pos/products/barcode/{b}", inactive.getBarcode())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active", equalTo(false)))
@@ -524,7 +519,7 @@ class CheckoutIntegrationTest {
     void textSearchReturnsOnlyActiveMatches() throws Exception {
         Product active = fixtures.product("3.00", "4");
         fixtures.product("3.00", "4", UnitOfMeasure.PIECE, false);
-        String term = active.getSku().substring(3);   // unique suffix shared by that fixture's name
+        String term = active.getName().substring(8);   // unique suffix of the fixture's name
 
         mockMvc.perform(get("/api/pos/products").param("query", term).header("Authorization", cashierAuth))
                 .andExpect(status().isOk())

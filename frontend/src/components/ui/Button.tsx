@@ -13,7 +13,7 @@ const variants: Record<Variant, string> = {
   accent:
     'bg-slate-100 text-ink hover:bg-slate-200',
   secondary:
-    'bg-card text-ink shadow-[0_0_0_1px_#ebebeb] hover:bg-slate-50',
+    'bg-card text-ink shadow-[0_0_0_1px_var(--color-slate-200)] hover:bg-slate-50',
   danger: 'bg-red-600 text-white hover:bg-red-700',
   ghost: 'text-slate-600 hover:bg-slate-200/60 hover:text-ink',
 }

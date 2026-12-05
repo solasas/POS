@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { AdjustStockPanel } from '../components/inventory/AdjustStockPanel'
 import { Alert, EmptyState, TableSkeleton } from '../components/ui/feedback'
 import { Button } from '../components/ui/Button'
@@ -19,7 +19,6 @@ const field =
   'h-10 rounded-[6px] border border-slate-200 bg-card px-3 text-sm text-ink transition hover:border-slate-300 focus:border-ink focus:ring-4 focus:ring-[#0062d1]/15 focus:outline-none'
 
 const STATUS: Record<StockStatus, { label: string; dot: string; text: string; bar: string }> = {
-  OVERSOLD: { label: 'Oversold', dot: 'bg-oversold', text: 'text-oversold', bar: 'bg-oversold' },
   OUT_OF_STOCK: { label: 'Out', dot: 'bg-red-500', text: 'text-red-600', bar: 'bg-red-500' },
   LOW_STOCK: { label: 'Low', dot: 'bg-amber-400', text: 'text-ink', bar: 'bg-amber-400' },
   IN_STOCK: { label: 'In stock', dot: 'bg-slate-300', text: 'text-ink', bar: 'bg-ink' },
@@ -27,7 +26,6 @@ const STATUS: Record<StockStatus, { label: string; dot: string; text: string; ba
 
 const FILTER_LABEL: Record<StockStatus | '', string> = {
   '': 'All',
-  OVERSOLD: 'Oversold',
   OUT_OF_STOCK: 'Out of stock',
   LOW_STOCK: 'Low stock',
   IN_STOCK: 'In stock',
@@ -40,7 +38,6 @@ const SORTS = [
   { value: 'stock:desc', label: 'Stock, high first' },
   { value: 'name:asc', label: 'Name, A to Z' },
   { value: 'name:desc', label: 'Name, Z to A' },
-  { value: 'sku:asc', label: 'SKU' },
 ] as const
 
 /** "9m", "2h", "1d": how long ago, compact enough for a table cell. */
@@ -75,7 +72,7 @@ function Tile({
       aria-pressed={selected}
       onClick={onClick}
       className={`flex flex-col gap-2 rounded-[8px] bg-card px-4 py-4 text-left transition ${
-        selected ? 'shadow-[0_0_0_2px_#171717]' : 'shadow-[0_0_0_1px_#ebebeb] hover:shadow-[0_0_0_1px_#a1a1a1]'
+        selected ? 'shadow-[0_0_0_2px_var(--color-ink)]' : 'shadow-[0_0_0_1px_var(--color-slate-200)] hover:shadow-[0_0_0_1px_var(--color-slate-400)]'
       }`}
     >
       <span className="eyebrow flex items-center gap-2 !text-slate-600">
@@ -121,7 +118,7 @@ export default function InventoryPage() {
   const status = (params.get('status') as StockStatus | null) ?? ''
   const active = params.get('active') ?? 'true'
   const sort = params.get('sort') && params.get('dir') ? `${params.get('sort')}:${params.get('dir')}` : 'stock:asc'
-  const [sortBy, direction] = sort.split(':') as ['name' | 'sku' | 'stock' | 'threshold', 'asc' | 'desc']
+  const [sortBy, direction] = sort.split(':') as ['name' | 'stock' | 'threshold', 'asc' | 'desc']
   const page = Math.max(Number(params.get('page') ?? '1') - 1, 0) || 0
 
   const [text, setText] = useState(search)
@@ -171,14 +168,13 @@ export default function InventoryPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <span className="font-mono text-xs text-slate-600 uppercase">
-          {summary.data ? `${summary.data.activeProducts.toLocaleString('en-IN')} active products · ` : ''}On order is not sellable
+          {summary.data ? `${summary.data.activeProducts.toLocaleString('en-IN')} active products · ` : ''}Stock never goes below zero
         </span>
         <h1 className="text-4xl leading-tight font-semibold tracking-[-0.05em]">Inventory</h1>
       </header>
 
-      <div role="group" aria-label="Stock level" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile label="Oversold" dot="bg-oversold" value={summary.data?.oversoldProducts} action="Count shelf" selected={status === 'OVERSOLD'} onClick={() => setStatus('OVERSOLD')} />
-        <Tile label="Out of stock" dot="bg-red-500" value={summary.data?.outOfStockProducts} action="Reorder" selected={status === 'OUT_OF_STOCK'} onClick={() => setStatus('OUT_OF_STOCK')} />
+      <div role="group" aria-label="Stock level" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Tile label="Out of stock" dot="bg-red-500" value={summary.data?.outOfStockProducts} action="Restock" selected={status === 'OUT_OF_STOCK'} onClick={() => setStatus('OUT_OF_STOCK')} />
         <Tile label="Low stock" dot="bg-amber-400" value={summary.data?.lowStockProducts} action="Review" selected={status === 'LOW_STOCK'} onClick={() => setStatus('LOW_STOCK')} />
         <Tile label="All products" dot="bg-slate-300" value={summary.data?.activeProducts} action="Show all" selected={status === ''} onClick={() => setStatus('')} />
       </div>
@@ -191,7 +187,7 @@ export default function InventoryPage() {
               <input
                 type="search"
                 aria-label="Search inventory"
-                placeholder="Name, SKU or barcode"
+                placeholder="Name or barcode"
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 className={`${field} w-full pl-10`}
@@ -251,7 +247,6 @@ export default function InventoryPage() {
                     </th>
                     <th scope="col" className="px-3 py-3 font-normal">Status</th>
                     <th scope="col" className="px-3 py-3 font-normal">On hand / min</th>
-                    <th scope="col" className="hidden px-3 py-3 text-right font-normal md:table-cell">On order</th>
                     <th scope="col" className="hidden px-3 py-3 pr-5 font-normal lg:table-cell">Last move</th>
                   </tr>
                 </thead>
@@ -266,7 +261,7 @@ export default function InventoryPage() {
                         aria-selected={isSelected}
                         onClick={() => setSelectedId(item.productId)}
                         className={`cursor-pointer border-b border-slate-100 last:border-b-0 ${
-                          isSelected ? 'bg-slate-50 shadow-[inset_2px_0_0_#171717]' : 'hover:bg-slate-50'
+                          isSelected ? 'bg-slate-50 shadow-[inset_2px_0_0_var(--color-ink)]' : 'hover:bg-slate-50'
                         } ${item.active ? '' : 'text-slate-500'}`}
                       >
                         <td className="px-5 py-3">
@@ -278,7 +273,8 @@ export default function InventoryPage() {
                             {item.name}
                           </button>
                           <div className="font-mono text-xs text-slate-500">
-                            {item.sku} · {item.categoryName}
+                            {item.barcode ? `${item.barcode} · ` : ''}
+                            {item.categoryName}
                           </div>
                         </td>
                         <td className="px-3 py-3">
@@ -289,13 +285,6 @@ export default function InventoryPage() {
                         </td>
                         <td className="px-3 py-3">
                           <OnHand item={item} />
-                        </td>
-                        <td className="num hidden px-3 py-3 text-right text-[15px] md:table-cell">
-                          {item.onOrderQuantity > 0 ? (
-                            <span title="Ordered from suppliers but not yet received: not available to sell">{formatQuantity(item.onOrderQuantity)}</span>
-                          ) : (
-                            <span className="text-slate-300">—</span>
-                          )}
                         </td>
                         <td className="num hidden px-3 py-3 pr-5 text-sm whitespace-nowrap text-slate-600 lg:table-cell">
                           {move ? (
@@ -339,7 +328,7 @@ export default function InventoryPage() {
             <>
               <AdjustStockPanel
                 key={`${selected.productId}:${selected.stockQuantity}`}
-                product={{ id: selected.productId, name: selected.name, sku: selected.sku, unit: selected.unit, stockQuantity: selected.stockQuantity }}
+                product={{ id: selected.productId, name: selected.name, unit: selected.unit, stockQuantity: selected.stockQuantity }}
                 onAdjusted={(movement) => {
                   toast.success(`${selected.name}: stock is now ${formatQuantity(movement.stockAfter)} (${movement.reference}).`)
                   queryClient.invalidateQueries({ queryKey: ['inventory'] })
@@ -348,12 +337,6 @@ export default function InventoryPage() {
                   queryClient.invalidateQueries({ queryKey: ['pos'] })
                 }}
               />
-              <Link
-                to={`/inventory/movements?product=${selected.productId}&name=${encodeURIComponent(selected.name)}`}
-                className="px-1 text-[13px] text-link hover:underline"
-              >
-                Movement history for this product
-              </Link>
             </>
           ) : (
             <div className="card p-5 text-sm text-slate-500">Pick a product to adjust its stock.</div>

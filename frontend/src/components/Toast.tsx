@@ -39,7 +39,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             <span
               className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-                toast.tone === 'success' ? 'bg-amber-400 text-ink' : 'bg-white/20 text-white'
+                toast.tone === 'success' ? 'bg-amber-400 text-[#171717]' : 'bg-white/20 text-white'
               }`}
             >
               <Icon name={toast.tone === 'success' ? 'check' : 'alert'} size={13} strokeWidth={2.5} />

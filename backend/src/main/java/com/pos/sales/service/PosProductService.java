@@ -28,7 +28,7 @@ public class PosProductService {
     private final ProductRepository productRepository;
     private final AppSettingsService settingsService;
 
-    /** Free-text search over active products by name, SKU or barcode. */
+    /** Free-text search over active products by name or barcode. */
     @Transactional(readOnly = true)
     public List<PosProductResponse> search(String query) {
         if (query == null || query.isBlank()) {
@@ -60,21 +60,14 @@ public class PosProductService {
     }
 
     /**
-     * Exact barcode (or SKU) match. Returns inactive products too so the cashier gets an accurate
+     * Exact barcode match. Returns inactive products too so the cashier gets an accurate
      * "this product is inactive" message instead of "unknown barcode".
      */
     @Transactional(readOnly = true)
     public PosProductResponse byBarcode(String code) {
         String trimmed = code.trim();
         boolean allow = settingsService.isNegativeStockAllowed();
-        List<Product> matches = productRepository.findByBarcodeOrSku(trimmed);
-        if (matches.isEmpty()) {
-            matches = productRepository.findByBarcodeOrSku(trimmed.toUpperCase());
-        }
-        // a barcode match wins over an accidental SKU collision
-        return matches.stream()
-                .sorted((a, b) -> Boolean.compare(trimmed.equals(b.getBarcode()), trimmed.equals(a.getBarcode())))
-                .findFirst()
+        return productRepository.findByBarcodeWithCategory(trimmed)
                 .map(product -> PosProductResponse.from(product, allow))
                 .orElseThrow(() -> new SaleException(org.springframework.http.HttpStatus.NOT_FOUND,
                         "UNKNOWN_BARCODE", "No product matches '" + trimmed + "'", null));

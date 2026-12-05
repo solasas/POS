@@ -53,7 +53,7 @@ export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(func
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="Scan a barcode, or type a name or SKU"
+        placeholder="Scan a barcode, or type a product name"
         className="h-full min-w-0 flex-1 bg-transparent text-[17px] text-ink outline-none placeholder:text-slate-500"
       />
       {busy ? (

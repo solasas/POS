@@ -9,7 +9,6 @@ import com.pos.sales.entity.SaleItem;
 public record SaleItemResponse(
         UUID productId,
         String name,
-        String sku,
         String barcode,
         UnitOfMeasure unit,
         BigDecimal quantity,
@@ -24,7 +23,6 @@ public record SaleItemResponse(
         return new SaleItemResponse(
                 item.getProduct().getId(),
                 item.getProductName(),
-                item.getProductSku(),
                 item.getProductBarcode(),
                 item.getUnit(),
                 item.getQuantity(),

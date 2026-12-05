@@ -1,8 +1,6 @@
 package com.pos.inventory.web;
 
 import static com.pos.support.CheckoutClient.body;
-import static com.pos.support.PurchasingClient.accepted;
-import static com.pos.support.PurchasingClient.receiptBody;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.equalTo;
@@ -44,12 +42,9 @@ import com.pos.catalog.entity.Product;
 import com.pos.catalog.entity.UnitOfMeasure;
 import com.pos.catalog.repository.CategoryRepository;
 import com.pos.catalog.repository.ProductRepository;
-import com.pos.suppliers.repository.SupplierRepository;
 import com.pos.support.ApiAuth;
 import com.pos.support.CatalogFixtures;
 import com.pos.support.CheckoutClient;
-import com.pos.support.PurchasingClient;
-import com.pos.support.PurchasingFixtures;
 import com.pos.support.TestAccounts;
 
 @SpringBootTest
@@ -74,13 +69,9 @@ class InventoryApiIntegrationTest {
     @Autowired
     private ProductRepository productRepository;
     @Autowired
-    private SupplierRepository supplierRepository;
-    @Autowired
     private JdbcTemplate jdbc;
 
     private CatalogFixtures catalog;
-    private PurchasingFixtures purchasing;
-    private PurchasingClient manager;
     private CheckoutClient checkout;
     private String managerAuth;
     private String cashierAuth;
@@ -89,12 +80,10 @@ class InventoryApiIntegrationTest {
     @BeforeEach
     void setUp() throws Exception {
         catalog = new CatalogFixtures(categoryRepository, productRepository);
-        purchasing = new PurchasingFixtures(supplierRepository);
         TestAccounts accounts = new TestAccounts(userRepository, passwordEncoder);
         managerAccount = accounts.create(Role.MANAGER);
         managerAuth = ApiAuth.bearer(mockMvc, objectMapper, managerAccount);
         cashierAuth = ApiAuth.bearer(mockMvc, objectMapper, accounts.create(Role.CASHIER));
-        manager = new PurchasingClient(mockMvc, objectMapper, managerAuth);
         checkout = new CheckoutClient(mockMvc, objectMapper);
     }
 
@@ -114,8 +103,12 @@ class InventoryApiIntegrationTest {
     }
 
     private JsonNode summary() throws Exception {
-        return manager.json(mockMvc.perform(get("/api/inventory/summary").header("Authorization", managerAuth))
+        return json(mockMvc.perform(get("/api/inventory/summary").header("Authorization", managerAuth))
                 .andExpect(status().isOk()).andReturn());
+    }
+
+    private JsonNode json(MvcResult result) throws Exception {
+        return objectMapper.readTree(result.getResponse().getContentAsString());
     }
 
     // ---- reason-coded adjustments ----------------------------------------------------------------
@@ -137,7 +130,7 @@ class InventoryApiIntegrationTest {
                 .andReturn();
 
         assertThat(catalog.reload(p).getStockQuantity()).isEqualByComparingTo("7");
-        UUID id = UUID.fromString(manager.json(result).get("id").asText());
+        UUID id = UUID.fromString(json(result).get("id").asText());
         assertThatThrownBy(() -> jdbc.update("update inventory_transactions set quantity_change = -99 where id = ?", id))
                 .hasMessageContaining("append-only");
         assertThatThrownBy(() -> jdbc.update("delete from inventory_transactions where id = ?", id))
@@ -161,16 +154,16 @@ class InventoryApiIntegrationTest {
     }
 
     @Test
-    void otherAndCountCorrectionNeedAnExplanationAndZeroChangesAreRefused() throws Exception {
+    void otherNeedsAnExplanationCountCorrectionDoesNotAndZeroChangesAreRefused() throws Exception {
         Product p = catalog.product("10.00", "10");
 
         adjust(managerAuth, adj(p, "OTHER", "1", null)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code", equalTo("NOTE_REQUIRED")));
-        adjust(managerAuth, adj(p, "COUNT_CORRECTION", "1", "  ")).andExpect(status().isBadRequest());
+        adjust(managerAuth, adj(p, "COUNT_CORRECTION", "1", "  ")).andExpect(status().isCreated());   // note is optional
         adjust(managerAuth, adj(p, "OTHER", "0", "nothing")).andExpect(status().isBadRequest());
         adjust(managerAuth, adj(p, "OTHER", "2", "Transferred in from another store")).andExpect(status().isCreated());
         adjust(managerAuth, adj(p, "COUNT_CORRECTION", "-1", "Recount aisle 4")).andExpect(status().isCreated());
-        assertThat(catalog.reload(p).getStockQuantity()).isEqualByComparingTo("11");
+        assertThat(catalog.reload(p).getStockQuantity()).isEqualByComparingTo("12");   // 10 + 1 + 2 - 1
     }
 
     @Test
@@ -225,7 +218,7 @@ class InventoryApiIntegrationTest {
     }
 
     @Test
-    void stockCannotBecomeNegativeUnlessTheStoreSwitchAllowsIt() throws Exception {
+    void stockCanNeverBecomeNegative() throws Exception {
         Product p = catalog.product("10.00", "5");
 
         adjust(managerAuth, adj(p, "LOST", "-20", "Stolen")).andExpect(status().isConflict())
@@ -233,19 +226,34 @@ class InventoryApiIntegrationTest {
         assertThat(catalog.reload(p).getStockQuantity()).isEqualByComparingTo("5");
         assertThat(jdbc.queryForObject("select count(*) from inventory_transactions where product_id = ?", Long.class, p.getId())).isZero();
 
+        // even with the store selling beyond stock, an adjustment cannot take stock below zero
         mockMvc.perform(put("/api/settings").header("Authorization", managerAuth).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"allowNegativeStock\": true}")).andExpect(status().isOk());
-        adjust(managerAuth, adj(p, "LOST", "-20", "Stolen")).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.stockAfter", equalTo(-15.0)));
+        adjust(managerAuth, adj(p, "LOST", "-20", "Stolen")).andExpect(status().isConflict());
+        assertThat(catalog.reload(p).getStockQuantity()).isEqualByComparingTo("5");
+
+        // and the database refuses it too
+        assertThatThrownBy(() -> jdbc.update("update products set stock_quantity = -1 where id = ?", p.getId()))
+                .hasMessageContaining("chk_products_stock_quantity_non_negative");
+    }
+
+    @Test
+    void receivedGoodsIncreaseStock() throws Exception {
+        Product p = catalog.product("10.00", "2");
+        adjust(managerAuth, adj(p, "RECEIVED", "10", "Delivery from wholesaler")).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reasonCode", equalTo("RECEIVED")))
+                .andExpect(jsonPath("$.stockAfter", equalTo(12.0)));
+        adjust(managerAuth, adj(p, "RECEIVED", "-1", null)).andExpect(status().isBadRequest());
+        assertThat(catalog.reload(p).getStockQuantity()).isEqualByComparingTo("12");
     }
 
     @Test
     void theProductApiCannotEditStockDirectly() throws Exception {
         Product p = catalog.product("10.00", "10");
         String body = """
-                {"sku": "%s", "name": "Renamed", "categoryId": "%s", "unit": "PIECE", "price": 12.50,
+                {"name": "Renamed", "categoryId": "%s", "unit": "PIECE", "price": 12.50,
                  "costPrice": 5.00, "lowStockThreshold": 3, "stockQuantity": 9999}
-                """.formatted(p.getSku(), p.getCategory().getId());
+                """.formatted(p.getCategory().getId());
 
         mockMvc.perform(put("/api/products/{id}", p.getId()).header("Authorization", managerAuth)
                         .contentType(MediaType.APPLICATION_JSON).content(body))
@@ -274,13 +282,9 @@ class InventoryApiIntegrationTest {
     // ---- movement history ------------------------------------------------------------------------------
 
     @Test
-    void salesReceiptsAndAdjustmentsAppearInOneHistoryWithTheirRelatedDocuments() throws Exception {
+    void salesAndAdjustmentsAppearInOneHistoryWithTheirRelatedDocuments() throws Exception {
         Product p = catalog.product("10.00", "0");
-        var supplier = purchasing.supplier();
-        JsonNode order = manager.approvedOrder(supplier, p, 10);
-        MvcResult receipt = manager.receive(order.get("id").asText(), receiptBody(accepted(manager.itemId(order, p), "10")))
-                .andExpect(status().isCreated()).andReturn();
-        String receiptNumber = manager.json(receipt).get("receiptNumber").asText();
+        adjust(managerAuth, adj(p, "RECEIVED", "10", "Delivery")).andExpect(status().isCreated());
         MvcResult sale = checkout.checkout(cashierAuth, body("CARD", null, null, p.getId(), 2))
                 .andExpect(status().isCreated()).andReturn();
         String saleNumber = checkout.json(sale).get("saleNumber").asText();
@@ -290,55 +294,34 @@ class InventoryApiIntegrationTest {
                         .param("productId", p.getId().toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements", equalTo(3)))
-                // newest first: adjustment, sale, receipt
+                // newest first: damage, sale, delivery
                 .andExpect(jsonPath("$.content[0].movementType", equalTo("ADJUSTMENT")))
                 .andExpect(jsonPath("$.content[1].movementType", equalTo("SALE")))
                 .andExpect(jsonPath("$.content[1].related.type", equalTo("SALE")))
                 .andExpect(jsonPath("$.content[1].related.number", equalTo(saleNumber)))
                 .andExpect(jsonPath("$.content[1].quantityChange", equalTo(-2.0)))
-                .andExpect(jsonPath("$.content[2].movementType", equalTo("PURCHASE_RECEIPT")))
-                .andExpect(jsonPath("$.content[2].related.type", equalTo("GOODS_RECEIPT")))
-                .andExpect(jsonPath("$.content[2].related.number", equalTo(receiptNumber)))
-                .andExpect(jsonPath("$.content[2].purchaseOrderNumber", equalTo(order.get("poNumber").asText())))
+                .andExpect(jsonPath("$.content[2].reasonCode", equalTo("RECEIVED")))
                 .andExpect(jsonPath("$.content[2].actor.name", notNullValue()))
                 .andExpect(jsonPath("$.content[0].stockBefore", equalTo(8.0)))
                 .andExpect(jsonPath("$.content[0].stockAfter", equalTo(7.0)));
     }
 
     @Test
-    void historyCanBeFilteredByProductSkuTypeDateRelatedDocumentAndReference() throws Exception {
-        Product a = catalog.product("10.00", "0");
+    void historyCanBeFilteredByProductTypeDateRelatedDocumentAndReference() throws Exception {
+        Product a = catalog.product("10.00", "5");
         Product b = catalog.product("10.00", "0");
-        var supplier = purchasing.supplier();
-        JsonNode order = manager.approvedOrder(supplier, a, 5);
-        MvcResult receipt = manager.receive(order.get("id").asText(), receiptBody(accepted(manager.itemId(order, a), "5")))
-                .andExpect(status().isCreated()).andReturn();
-        String receiptId = manager.json(receipt).get("id").asText();
-        String receiptNumber = manager.json(receipt).get("receiptNumber").asText();
         MvcResult adjusted = adjust(managerAuth, adj(b, "FOUND", "4", "Back room")).andExpect(status().isCreated()).andReturn();
-        String movementRef = manager.json(adjusted).get("reference").asText();
+        String movementRef = json(adjusted).get("reference").asText();
         MvcResult sale = checkout.checkout(cashierAuth, body("CARD", null, null, a.getId(), 1)).andExpect(status().isCreated()).andReturn();
         String saleId = checkout.json(sale).get("id").asText();
         String saleNumber = checkout.json(sale).get("saleNumber").asText();
 
-        // by product, type and partial lower-case SKU
         mockMvc.perform(get("/api/inventory/movements").header("Authorization", managerAuth)
                         .param("productId", a.getId().toString()).param("type", "SALE"))
                 .andExpect(jsonPath("$.totalElements", equalTo(1)));
-        mockMvc.perform(get("/api/inventory/movements").header("Authorization", managerAuth)
-                        .param("sku", b.getSku().toLowerCase().substring(2)))
-                .andExpect(jsonPath("$.totalElements", equalTo(1)))
-                .andExpect(jsonPath("$.content[0].product.id", equalTo(b.getId().toString())));
-        // by related document id and by every kind of reference number
         mockMvc.perform(get("/api/inventory/movements").header("Authorization", managerAuth).param("relatedId", saleId))
                 .andExpect(jsonPath("$.totalElements", equalTo(1)));
-        mockMvc.perform(get("/api/inventory/movements").header("Authorization", managerAuth).param("relatedId", receiptId))
-                .andExpect(jsonPath("$.content[0].movementType", equalTo("PURCHASE_RECEIPT")));
         mockMvc.perform(get("/api/inventory/movements").header("Authorization", managerAuth).param("reference", saleNumber.toLowerCase()))
-                .andExpect(jsonPath("$.totalElements", equalTo(1)));
-        mockMvc.perform(get("/api/inventory/movements").header("Authorization", managerAuth).param("reference", receiptNumber))
-                .andExpect(jsonPath("$.totalElements", equalTo(1)));
-        mockMvc.perform(get("/api/inventory/movements").header("Authorization", managerAuth).param("reference", order.get("poNumber").asText()))
                 .andExpect(jsonPath("$.totalElements", equalTo(1)));
         mockMvc.perform(get("/api/inventory/movements").header("Authorization", managerAuth).param("reference", movementRef))
                 .andExpect(jsonPath("$.totalElements", equalTo(1)))
@@ -348,15 +331,16 @@ class InventoryApiIntegrationTest {
         // date range
         Instant now = Instant.now();
         mockMvc.perform(get("/api/inventory/movements").header("Authorization", managerAuth)
-                        .param("productId", a.getId().toString())
+                        .param("productId", b.getId().toString())
                         .param("from", now.minus(1, ChronoUnit.HOURS).toString()).param("to", now.plus(1, ChronoUnit.HOURS).toString()))
-                .andExpect(jsonPath("$.totalElements", equalTo(2)));
+                .andExpect(jsonPath("$.totalElements", equalTo(1)));
         mockMvc.perform(get("/api/inventory/movements").header("Authorization", managerAuth)
-                        .param("productId", a.getId().toString()).param("from", now.plus(1, ChronoUnit.HOURS).toString()))
+                        .param("productId", b.getId().toString()).param("from", now.plus(1, ChronoUnit.HOURS).toString()))
                 .andExpect(jsonPath("$.totalElements", equalTo(0)));
         // pagination
+        adjust(managerAuth, adj(b, "FOUND", "1", "Shelf")).andExpect(status().isCreated());
         mockMvc.perform(get("/api/inventory/movements").header("Authorization", managerAuth)
-                        .param("productId", a.getId().toString()).param("size", "1").param("page", "1"))
+                        .param("productId", b.getId().toString()).param("size", "1").param("page", "1"))
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.totalPages", equalTo(2)));
     }
@@ -365,13 +349,13 @@ class InventoryApiIntegrationTest {
     void aSingleMovementCanBeInspectedAndUnknownOnesAre404() throws Exception {
         Product p = catalog.product("10.00", "10");
         MvcResult adjusted = adjust(managerAuth, adj(p, "EXPIRED", "-2", "Past date")).andExpect(status().isCreated()).andReturn();
-        String id = manager.json(adjusted).get("id").asText();
+        String id = json(adjusted).get("id").asText();
 
         mockMvc.perform(get("/api/inventory/movements/{id}", id).header("Authorization", managerAuth))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reasonCode", equalTo("EXPIRED")))
                 .andExpect(jsonPath("$.related.type", equalTo("ADJUSTMENT")))
-                .andExpect(jsonPath("$.product.sku", equalTo(p.getSku())));
+                .andExpect(jsonPath("$.product.name", equalTo(p.getName())));
         mockMvc.perform(get("/api/inventory/movements/{id}", UUID.randomUUID()).header("Authorization", managerAuth))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code", equalTo("MOVEMENT_NOT_FOUND")));
@@ -380,9 +364,7 @@ class InventoryApiIntegrationTest {
     @Test
     void everyLedgerRowBalances() throws Exception {
         Product p = catalog.product("10.00", "0");
-        var supplier = purchasing.supplier();
-        JsonNode order = manager.approvedOrder(supplier, p, 10);
-        manager.receive(order.get("id").asText(), receiptBody(accepted(manager.itemId(order, p), "10"))).andExpect(status().isCreated());
+        adjust(managerAuth, adj(p, "RECEIVED", "10", "Delivery")).andExpect(status().isCreated());
         checkout.checkout(cashierAuth, body("CARD", null, null, p.getId(), 3)).andExpect(status().isCreated());
         adjust(managerAuth, adj(p, "LOST", "-2", "Missing")).andExpect(status().isCreated());
 
@@ -396,27 +378,22 @@ class InventoryApiIntegrationTest {
     // ---- stock overview ------------------------------------------------------------------------------------
 
     @Test
-    void theOverviewSeparatesOnHandFromOnOrderAndShowsStatusAndLatestMovement() throws Exception {
+    void theOverviewShowsStatusAndLatestMovement() throws Exception {
         Product p = catalog.product("10.00", "4");
         p.setLowStockThreshold(new BigDecimal("5"));
         productRepository.saveAndFlush(p);
-        var supplier = purchasing.supplier();
-        JsonNode order = manager.approvedOrder(supplier, p, 10);   // approved: 10 on order, none on hand
 
-        mockMvc.perform(get("/api/inventory").header("Authorization", managerAuth).param("search", p.getSku()))
+        mockMvc.perform(get("/api/inventory").header("Authorization", managerAuth).param("search", p.getName()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].stockQuantity", equalTo(4.0)))
-                .andExpect(jsonPath("$.content[0].onOrderQuantity", equalTo(10.0)))
                 .andExpect(jsonPath("$.content[0].stockStatus", equalTo("LOW_STOCK")))
                 .andExpect(jsonPath("$.content[0].latestMovement").value(org.hamcrest.Matchers.nullValue()));
 
-        // receive 6: on hand 10, still 4 on order, no longer low
-        manager.receive(order.get("id").asText(), receiptBody(accepted(manager.itemId(order, p), "6"))).andExpect(status().isCreated());
-        mockMvc.perform(get("/api/inventory").header("Authorization", managerAuth).param("search", p.getSku()))
+        adjust(managerAuth, adj(p, "RECEIVED", "6", "Delivery")).andExpect(status().isCreated());
+        mockMvc.perform(get("/api/inventory").header("Authorization", managerAuth).param("search", p.getName()))
                 .andExpect(jsonPath("$.content[0].stockQuantity", equalTo(10.0)))
-                .andExpect(jsonPath("$.content[0].onOrderQuantity", equalTo(4.0)))
                 .andExpect(jsonPath("$.content[0].stockStatus", equalTo("IN_STOCK")))
-                .andExpect(jsonPath("$.content[0].latestMovement.type", equalTo("PURCHASE_RECEIPT")))
+                .andExpect(jsonPath("$.content[0].latestMovement.type", equalTo("ADJUSTMENT")))
                 .andExpect(jsonPath("$.content[0].latestMovement.quantityChange", equalTo(6.0)))
                 .andExpect(jsonPath("$.content[0].latestMovement.reference").value(org.hamcrest.Matchers.startsWith("MV-")));
     }
@@ -424,7 +401,6 @@ class InventoryApiIntegrationTest {
     @Test
     void theOverviewFiltersByStatusSearchCategoryAndPaginates() throws Exception {
         Product out = catalog.product("10.00", "0");
-        Product oversold = catalog.product("10.00", "-4");
         Product plenty = catalog.product("10.00", "50");
         Product inactive = catalog.product("10.00", "9", UnitOfMeasure.PIECE, false);
         String categoryId = out.getCategory().getId().toString();
@@ -433,9 +409,6 @@ class InventoryApiIntegrationTest {
                         .param("categoryId", categoryId).param("status", "OUT_OF_STOCK"))
                 .andExpect(jsonPath("$.totalElements", equalTo(1)))
                 .andExpect(jsonPath("$.content[0].productId", equalTo(out.getId().toString())));
-        mockMvc.perform(get("/api/inventory").header("Authorization", managerAuth)
-                        .param("categoryId", categoryId).param("status", "OVERSOLD"))
-                .andExpect(jsonPath("$.content[0].productId", equalTo(oversold.getId().toString())));
         mockMvc.perform(get("/api/inventory").header("Authorization", managerAuth)
                         .param("categoryId", categoryId).param("status", "IN_STOCK").param("active", "true"))
                 .andExpect(jsonPath("$.totalElements", equalTo(1)))
@@ -448,6 +421,8 @@ class InventoryApiIntegrationTest {
                 .andExpect(jsonPath("$.content", hasSize(2)))
                 .andExpect(jsonPath("$.content[0].productId", equalTo(plenty.getId().toString())))
                 .andExpect(jsonPath("$.totalPages", equalTo(2)));
+        mockMvc.perform(get("/api/inventory").header("Authorization", managerAuth).param("status", "OVERSOLD"))
+                .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/inventory").header("Authorization", managerAuth).param("sortBy", "password"))
                 .andExpect(status().isBadRequest());
     }
@@ -455,58 +430,36 @@ class InventoryApiIntegrationTest {
     // ---- summary ---------------------------------------------------------------------------------------------
 
     @Test
-    void theSummaryCountsRealStockAndNeverTreatsOrdersAsInventory() throws Exception {
+    void theSummaryCountsRealStock() throws Exception {
         JsonNode before = summary();
 
-        Product out = catalog.product("10.00", "0");
-        Product oversold = catalog.product("10.00", "-2");
+        catalog.product("10.00", "0");
         Product low = catalog.product("10.00", "3");
         low.setLowStockThreshold(new BigDecimal("5"));
         productRepository.saveAndFlush(low);
-        Product healthy = catalog.product("10.00", "20");
+        catalog.product("10.00", "20");
         catalog.product("10.00", "99", UnitOfMeasure.PIECE, false);                      // inactive: ignored
-        Product weighed = catalog.product("10.00", "7.5", UnitOfMeasure.KG, true);
+        catalog.product("10.00", "7.5", UnitOfMeasure.KG, true);
 
         JsonNode after = summary();
-        assertThat(after.get("activeProducts").asLong() - before.get("activeProducts").asLong()).isEqualTo(5);
-        assertThat(after.get("outOfStockProducts").asLong() - before.get("outOfStockProducts").asLong()).isEqualTo(2);   // 0 and -2
-        assertThat(after.get("oversoldProducts").asLong() - before.get("oversoldProducts").asLong()).isEqualTo(1);
+        assertThat(after.get("activeProducts").asLong() - before.get("activeProducts").asLong()).isEqualTo(4);
+        assertThat(after.get("outOfStockProducts").asLong() - before.get("outOfStockProducts").asLong()).isEqualTo(1);
         assertThat(after.get("lowStockProducts").asLong() - before.get("lowStockProducts").asLong()).isEqualTo(1);
+        assertThat(after.has("oversoldProducts")).isFalse();
 
-        // units on hand: positive stock of ACTIVE products only, per unit (3 + 20 pieces, 7.5 kg)
+        // units on hand: stock of ACTIVE products only, per unit (3 + 20 pieces, 7.5 kg)
         assertThat(units(after, "PIECE").subtract(units(before, "PIECE"))).isEqualByComparingTo("23");
         assertThat(units(after, "KG").subtract(units(before, "KG"))).isEqualByComparingTo("7.5");
-
-        // approving a purchase order does not change stock
-        var supplier = purchasing.supplier();
-        manager.approvedOrder(supplier, healthy, 500, weighed, 100);
-        JsonNode ordered = summary();
-        assertThat(units(ordered, "PIECE")).isEqualByComparingTo(units(after, "PIECE"));
-        assertThat(units(ordered, "KG")).isEqualByComparingTo(units(after, "KG"));
-        assertThat(ordered.get("outstandingOrderCount").asLong() - after.get("outstandingOrderCount").asLong()).isEqualTo(1);
-        assertThat(ordered.get("outstandingOrders").size()).isBetween(1, 5);
-        assertThat(out.getId()).isNotNull();
-        assertThat(oversold.getId()).isNotNull();
     }
 
     @Test
-    void theSummaryListsRecentlyReceivedOrdersAndRecentMovements() throws Exception {
+    void theSummaryListsRecentMovements() throws Exception {
         Product p = catalog.product("10.00", "0");
-        var supplier = purchasing.supplier();
-        JsonNode order = manager.approvedOrder(supplier, p, 10);
-        manager.receive(order.get("id").asText(), receiptBody(accepted(manager.itemId(order, p), "4"))).andExpect(status().isCreated());
+        adjust(managerAuth, adj(p, "RECEIVED", "4", "Delivery")).andExpect(status().isCreated());
 
         JsonNode summary = summary();
-        assertThat(summary.get("recentlyReceivedOrders").get(0).get("poNumber").asText()).isEqualTo(order.get("poNumber").asText());
-        assertThat(summary.get("recentlyReceivedOrders").get(0).get("lastReceivedAt").isNull()).isFalse();
-        assertThat(summary.get("recentMovements").get(0).get("movementType").asText()).isEqualTo("PURCHASE_RECEIPT");
+        assertThat(summary.get("recentMovements").get(0).get("reasonCode").asText()).isEqualTo("RECEIVED");
         assertThat(summary.get("recentMovements").size()).isLessThanOrEqualTo(8);
-        // an order still awaiting goods is listed as outstanding
-        boolean listed = false;
-        for (JsonNode o : summary.get("outstandingOrders")) {
-            listed |= o.get("poNumber").asText().equals(order.get("poNumber").asText());
-        }
-        assertThat(listed || summary.get("outstandingOrderCount").asLong() > 5).isTrue();
     }
 
     private static BigDecimal units(JsonNode summary, String unit) {

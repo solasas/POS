@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Icon } from '../ui/Icon'
 import type { IconName } from '../ui/Icon'
 import type { PaymentMethod, SalesSummary } from '../../types/api'
@@ -21,6 +22,8 @@ export function TodayCard({ summary, loading }: TodayCardProps) {
   const average = bills > 0 ? total / bills : 0
   // cost and profit come back only for managers and admins
   const showProfit = summary?.profit !== null && summary?.profit !== undefined
+  // the till screen may face customers: profit stays masked until a manager asks for it
+  const [revealed, setRevealed] = useState(false)
 
   return (
     <section aria-label="Today's sales" className="card overflow-hidden">
@@ -47,15 +50,23 @@ export function TodayCard({ summary, loading }: TodayCardProps) {
           </div>
           {showProfit && (
             <div>
-              <dt className="text-xs text-slate-500" title="Sales excluding tax, minus the cost price of what was sold">
-                Profit
+              <dt className="flex items-center gap-2 text-xs text-slate-500">
+                <span title="Sales excluding tax, minus the cost price of what was sold">Profit</span>
+                <button
+                  type="button"
+                  onClick={() => setRevealed((r) => !r)}
+                  aria-pressed={revealed}
+                  className="text-[11px] font-medium text-link hover:underline"
+                >
+                  {revealed ? 'Hide' : 'Show'}
+                </button>
               </dt>
               <dd
                 className={`num mt-0.5 font-display text-2xl font-semibold ${
-                  (summary?.profit ?? 0) < 0 ? 'text-red-600' : 'text-success'
+                  !revealed ? 'text-slate-400' : (summary?.profit ?? 0) < 0 ? 'text-red-600' : 'text-success'
                 }`}
               >
-                {loading ? '—' : formatMoney(summary?.profit ?? 0)}
+                {loading ? '—' : revealed ? formatMoney(summary?.profit ?? 0) : '₹ ••••'}
               </dd>
             </div>
           )}

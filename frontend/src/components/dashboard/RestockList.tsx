@@ -67,7 +67,7 @@ export function RestockList({ products, totalLow, loading }: RestockListProps) {
                 />
               </div>
               <p className="mt-1 text-[11px] text-slate-400">
-                {product.sku} · reorder at {formatQuantity(threshold)} {UNIT_SHORT[product.unit]}
+                Reorder at {formatQuantity(threshold)} {UNIT_SHORT[product.unit]}
               </p>
             </li>
           )

@@ -31,7 +31,6 @@ export function makeCategory(overrides: Partial<Category> = {}): Category {
 export function makeProduct(overrides: Partial<Product> = {}): Product {
   return {
     id: 'prod-1',
-    sku: 'MILK-1',
     barcode: '5000000000011',
     name: 'Whole Milk 1L',
     description: null,
@@ -54,7 +53,6 @@ export function makePosProduct(overrides: Partial<PosProduct> = {}): PosProduct 
   return {
     id: 'pos-1',
     name: 'Whole Milk 1L',
-    sku: 'MILK-1',
     barcode: '5000000000011',
     categoryName: 'Dairy',
     unit: 'PIECE',
@@ -79,7 +77,6 @@ export function makeSale(overrides: Partial<Sale> = {}): Sale {
       {
         productId: 'pos-1',
         name: 'Whole Milk 1L',
-        sku: 'MILK-1',
         barcode: '5000000000011',
         unit: 'PIECE',
         quantity: 2,
