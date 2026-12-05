@@ -16,7 +16,7 @@ import { formatDateTime, formatDateTimeLong, formatQuantity } from '../utils/for
 
 const PAGE_SIZE = 15
 const field =
-  'h-10 rounded-[10px] border border-slate-300 bg-card px-3 text-sm text-ink transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none'
+  'h-10 rounded-[6px] border border-slate-300 bg-card px-3 text-sm text-ink transition hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none'
 
 const startOfDay = (date: string) => new Date(`${date}T00:00:00`).toISOString()
 const startOfNextDay = (date: string) => {
@@ -28,10 +28,10 @@ const startOfNextDay = (date: string) => {
 function Related({ movement }: { movement: InventoryMovement }) {
   const { related } = movement
   if (related.type === 'SALE') {
-    return <Link to={`/sales/${related.id}`} className="font-mono text-xs text-emerald-700 hover:underline">{related.number}</Link>
+    return <Link to={`/sales/${related.id}`} className="font-mono text-xs text-link hover:underline">{related.number}</Link>
   }
   if (related.type === 'GOODS_RECEIPT') {
-    return <Link to={`/goods-receipts/${related.id}`} className="font-mono text-xs text-emerald-700 hover:underline">{related.number}</Link>
+    return <Link to={`/goods-receipts/${related.id}`} className="font-mono text-xs text-link hover:underline">{related.number}</Link>
   }
   return <span className="text-xs text-slate-500">{movement.reasonCode ?? 'Adjustment'}</span>
 }
@@ -115,7 +115,7 @@ export default function MovementsPage() {
         actions={
           <Link
             to="/inventory"
-            className="inline-flex h-10 items-center rounded-[10px] border border-slate-300 bg-card px-4 text-sm font-medium text-slate-800 hover:border-slate-400 hover:bg-white"
+            className="inline-flex h-10 items-center rounded-[6px] border border-slate-300 bg-card px-4 text-sm font-medium text-slate-800 hover:border-slate-400 hover:bg-white"
           >
             Back to inventory
           </Link>
@@ -200,7 +200,7 @@ export default function MovementsPage() {
                       <div className="font-mono text-xs text-slate-500">{m.product.sku}</div>
                     </td>
                     <td className="px-4 py-3.5"><MovementTypeBadge type={m.movementType} /></td>
-                    <td className={`num px-4 py-3.5 text-right font-display text-[15px] font-semibold ${m.quantityChange < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
+                    <td className={`num px-4 py-3.5 text-right font-display text-[15px] font-semibold ${m.quantityChange < 0 ? 'text-red-600' : 'text-success'}`}>
                       {change(m.quantityChange)}
                     </td>
                     <td className="num hidden px-4 py-3.5 text-right text-slate-600 md:table-cell">
@@ -213,7 +213,7 @@ export default function MovementsPage() {
                         type="button"
                         aria-label={`Details for ${m.reference}`}
                         onClick={() => update({ movement: m.id }, false)}
-                        className="rounded-md px-2 py-1 text-[13px] font-medium text-emerald-700 hover:bg-emerald-50"
+                        className="rounded-md px-2 py-1 text-[13px] font-medium text-link hover:bg-slate-100"
                       >
                         Details
                       </button>
