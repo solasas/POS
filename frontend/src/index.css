@@ -1,77 +1,77 @@
 @import "tailwindcss";
-@import "@fontsource-variable/bricolage-grotesque/index.css";
 @import "@fontsource-variable/geist/index.css";
 @import "@fontsource-variable/geist-mono/index.css";
 
 /*
- * Stockora design tokens.
- *
- * Idea: a neighbourhood market, not a SaaS dashboard. Warm paper background, deep bottle-green
- * as the single brand colour, marigold used sparingly for emphasis, chilli red only for danger.
- * The Tailwind "slate" and "emerald" scales are remapped to warm ink and brand green so every
- * existing utility picks the palette up consistently.
+ * Stockora design tokens: a precise monochrome look. Thin outlines instead of shadows, Geist for
+ * text and Geist Mono for labels and codes, and colour only where it carries meaning (status).
+ * The Tailwind "slate" scale is remapped to neutral greys, "emerald" to ink (primary actions and
+ * selected states), "amber" to warning and "red" to danger, so existing utilities follow the palette.
  */
 @theme {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* warm ink neutrals (replaces slate) */
-  --color-slate-50: #faf8f3;
-  --color-slate-100: #f4f0e6;
-  --color-slate-200: #e8e2d4;
-  --color-slate-300: #d5cdba;
-  --color-slate-400: #a59d89;
-  --color-slate-500: #7a7364;
-  --color-slate-600: #5b5547;
-  --color-slate-700: #433e33;
-  --color-slate-800: #2a2720;
-  --color-slate-900: #18221c;
-  --color-slate-950: #0f1713;
+  /* neutrals (replaces slate) */
+  --color-slate-50: #fafafa;
+  --color-slate-100: #f2f2f2;
+  --color-slate-200: #ebebeb;
+  --color-slate-300: #d4d4d4;
+  --color-slate-400: #a1a1a1;
+  --color-slate-500: #737373;
+  --color-slate-600: #666666;
+  --color-slate-700: #404040;
+  --color-slate-800: #262626;
+  --color-slate-900: #171717;
+  --color-slate-950: #0a0a0a;
 
-  /* bottle green (replaces emerald) */
-  --color-emerald-50: #eef6f0;
-  --color-emerald-100: #d8eadf;
-  --color-emerald-200: #b3d5c0;
-  --color-emerald-300: #82b99a;
-  --color-emerald-400: #4f9972;
-  --color-emerald-500: #327c59;
-  --color-emerald-600: #236548;
-  --color-emerald-700: #1b503a;
-  --color-emerald-800: #163f2e;
-  --color-emerald-900: #102f23;
-  --color-emerald-950: #0a2018;
+  /* ink (replaces emerald): primary buttons, selected chips, focus */
+  --color-emerald-50: #f2f2f2;
+  --color-emerald-100: #ebebeb;
+  --color-emerald-200: #d4d4d4;
+  --color-emerald-300: #a1a1a1;
+  --color-emerald-400: #666666;
+  --color-emerald-500: #404040;
+  --color-emerald-600: #262626;
+  --color-emerald-700: #171717;
+  --color-emerald-800: #0a0a0a;
+  --color-emerald-900: #000000;
+  --color-emerald-950: #000000;
 
-  /* marigold (replaces amber) */
-  --color-amber-50: #fff8e6;
-  --color-amber-100: #fdecbd;
-  --color-amber-200: #fadb85;
-  --color-amber-300: #f6c44a;
-  --color-amber-400: #efae1f;
-  --color-amber-500: #d9960c;
-  --color-amber-600: #b47608;
-  --color-amber-700: #8c5a0a;
-  --color-amber-800: #6f470f;
-  --color-amber-900: #5a3a11;
+  /* warning (replaces amber) */
+  --color-amber-50: #fff8eb;
+  --color-amber-100: #feefd0;
+  --color-amber-200: #fbdd9e;
+  --color-amber-300: #f8c25a;
+  --color-amber-400: #f5a524;
+  --color-amber-500: #d98a0a;
+  --color-amber-600: #b86d00;
+  --color-amber-700: #a35200;
+  --color-amber-800: #7f4000;
+  --color-amber-900: #5c2e00;
 
-  /* chilli (replaces red) */
-  --color-red-50: #fdf1ee;
-  --color-red-100: #fadcd5;
-  --color-red-200: #f4b9ab;
-  --color-red-300: #ea8d79;
-  --color-red-400: #de6048;
-  --color-red-500: #cc4128;
-  --color-red-600: #b2321c;
-  --color-red-700: #912818;
-  --color-red-800: #772418;
-  --color-red-900: #5f2016;
+  /* danger (replaces red) */
+  --color-red-50: #fff1f1;
+  --color-red-100: #ffe0e0;
+  --color-red-200: #fcc0c1;
+  --color-red-300: #f4908f;
+  --color-red-400: #e5484d;
+  --color-red-500: #dc3a3f;
+  --color-red-600: #cb2a2f;
+  --color-red-700: #a81f24;
+  --color-red-800: #861a1e;
+  --color-red-900: #6b1519;
 
-  --color-paper: #f5f1e7;
-  --color-card: #fffdf8;
-  --color-ink: #18221c;
+  --color-paper: #fafafa;
+  --color-card: #ffffff;
+  --color-ink: #171717;
+  --color-link: #0062d1;
+  --color-success: #0e7a3a;
+  --color-oversold: #6e56cf;
 
-  --shadow-card: 0 1px 0 rgb(24 34 28 / 0.04), 0 1px 3px rgb(24 34 28 / 0.06);
-  --shadow-pop: 0 10px 30px -8px rgb(24 34 28 / 0.25), 0 2px 6px rgb(24 34 28 / 0.08);
+  --shadow-card: 0 0 0 1px #ebebeb;
+  --shadow-pop: 0 0 0 1px #ebebeb, 0 12px 32px -8px rgb(0 0 0 / 0.18);
 
   --animate-rise: rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-fade: fade 160ms ease-out both;
@@ -120,15 +120,15 @@
   }
   h1, h2, h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.015em;
-    font-variation-settings: "wdth" 100;
+    font-weight: 600;
+    letter-spacing: -0.03em;
   }
   ::selection {
-    background: var(--color-amber-200);
+    background: #cfe3fb;
     color: var(--color-ink);
   }
   :focus-visible {
-    outline: 2px solid var(--color-emerald-600);
+    outline: 2px solid var(--color-link);
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -141,17 +141,21 @@
 @layer components {
   .card {
     background: var(--color-card);
-    border: 1px solid var(--color-slate-200);
-    border-radius: 14px;
+    border-radius: 8px;
     box-shadow: var(--shadow-card);
   }
   .eyebrow {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.09em;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0.02em;
     text-transform: uppercase;
-    color: var(--color-slate-500);
+    color: #8f8f8f;
   }
+  /* small "+" marks at the corners of a ruled block */
+  .crosshair { position: relative; }
+  .crosshair::before, .crosshair::after,
+  .crosshair > .x-bl, .crosshair > .x-br { content: ""; }
   .kbd {
     display: inline-flex;
     align-items: center;

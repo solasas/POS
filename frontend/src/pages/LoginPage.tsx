@@ -5,7 +5,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { Alert } from '../components/ui/feedback'
 import { TextField } from '../components/ui/fields'
-import { Wordmark, LogoMark } from '../components/ui/Logo'
+import { Wordmark } from '../components/ui/Logo'
 import { authService } from '../services/authService'
 import { toApiError } from '../services/errors'
 import { useAuthStore } from '../store/authStore'
@@ -47,72 +47,68 @@ export default function LoginPage() {
   })
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
-      {/* brand panel */}
-      <aside className="relative hidden overflow-hidden bg-emerald-900 p-12 text-emerald-50 lg:flex lg:flex-col lg:justify-between">
-        <div className="barcode-motif absolute inset-0 opacity-70" aria-hidden="true" />
-        <div
-          className="absolute -right-24 -bottom-24 h-96 w-96 rounded-full bg-amber-400/90 blur-3xl"
-          style={{ opacity: 0.16 }}
-          aria-hidden="true"
-        />
-        <div className="relative">
-          <Wordmark />
-        </div>
-        <div className="relative max-w-md">
-          <p className="font-display text-[2.75rem] leading-[1.05] font-bold tracking-tight text-white">
-            Fast at the counter.
-            <br />
-            <span className="text-amber-300">Honest</span> about the shelf.
-          </p>
-          <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-emerald-100/80">
-            Every bill priced on the server, every unit of stock accounted for, every receipt reprintable
-            exactly as it was sold.
-          </p>
-        </div>
-        <p className="relative text-xs text-emerald-200/60">Point of sale &amp; inventory for the neighbourhood supermarket</p>
-      </aside>
+    <div className="flex min-h-screen flex-col bg-paper">
+      <header className="flex items-center gap-3 px-8 py-5">
+        <Wordmark />
+        <span className="ml-auto font-mono text-xs text-slate-400">POWERED BY STOCKORA</span>
+      </header>
 
-      {/* form */}
-      <main className="flex items-center justify-center px-6 py-12">
-        <form onSubmit={onSubmit} noValidate className="w-full max-w-sm animate-rise">
-          <div className="mb-8 lg:hidden">
-            <span className="flex items-center gap-2.5">
-              <LogoMark size={36} />
-              <span className="font-display text-2xl font-bold text-ink">Stockora</span>
+      <main className="flex flex-1 items-center justify-center px-5 pt-8 pb-16">
+        <div className="relative w-full max-w-[440px] border border-slate-200 bg-card">
+          {['-left-1.5 -top-1.5', '-right-1.5 -top-1.5', '-left-1.5 -bottom-1.5', '-right-1.5 -bottom-1.5'].map((position) => (
+            <span key={position} aria-hidden="true" className={`absolute ${position} h-[11px] w-[11px]`}>
+              <span className="absolute top-0 left-[5px] h-[11px] w-px bg-slate-400" />
+              <span className="absolute top-[5px] left-0 h-px w-[11px] bg-slate-400" />
             </span>
+          ))}
+          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6 px-9 pt-9 pb-7">
+            <div className="flex flex-col gap-2">
+              <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.05em]">Sign in</h1>
+              <p className="text-sm leading-normal text-slate-600">Use the email and password your store admin gave you.</p>
+            </div>
+            <div className="flex flex-col gap-4">
+              {sessionExpired && !formError && <Alert tone="info">Your session has expired. Please sign in again.</Alert>}
+              {formError && <Alert>{formError}</Alert>}
+              <TextField
+                label="Email"
+                type="email"
+                autoComplete="username"
+                placeholder="you@yourstore.in"
+                error={errors.email?.message}
+                {...register('email')}
+              />
+              <TextField
+                label="Password"
+                type="password"
+                autoComplete="current-password"
+                aside="Forgot it? Ask an admin."
+                error={errors.password?.message}
+                {...register('password')}
+              />
+              <Button type="submit" className="mt-1 w-full" disabled={isSubmitting}>
+                {isSubmitting ? 'Signing in…' : 'Sign in'}
+              </Button>
+            </div>
+          </form>
+          <div className="grid grid-cols-3 gap-3 border-t border-slate-200 bg-slate-50 px-9 py-4">
+            {[
+              ['CASHIER', 'Till and own sales'],
+              ['MANAGER', '+ buying and stock'],
+              ['ADMIN', '+ store settings'],
+            ].map(([role, text]) => (
+              <div key={role} className="flex flex-col gap-1">
+                <span className="font-mono text-xs">{role}</span>
+                <span className="text-xs leading-snug text-slate-600">{text}</span>
+              </div>
+            ))}
           </div>
-          <h1 className="font-display text-[2rem] leading-tight font-bold text-ink">Welcome back</h1>
-          <p className="mt-1.5 mb-7 text-[15px] text-slate-500">Sign in to open the till and manage your store.</p>
-
-          <div className="space-y-4">
-            {sessionExpired && !formError && (
-              <Alert tone="info">Your session has expired. Please sign in again.</Alert>
-            )}
-            {formError && <Alert>{formError}</Alert>}
-
-            <TextField
-              label="Email"
-              type="email"
-              autoComplete="username"
-              placeholder="you@yourstore.in"
-              error={errors.email?.message}
-              {...register('email')}
-            />
-            <TextField
-              label="Password"
-              type="password"
-              autoComplete="current-password"
-              error={errors.password?.message}
-              {...register('password')}
-            />
-
-            <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? 'Signing in…' : 'Sign in'}
-            </Button>
-          </div>
-        </form>
+        </div>
       </main>
+
+      <footer className="flex flex-wrap justify-between gap-3 border-t border-slate-200 px-8 py-[18px]">
+        <span className="font-mono text-xs text-slate-400">© {new Date().getFullYear()} STOCKORA</span>
+        <span className="text-[13px] text-slate-600">Need access? Contact your store admin.</span>
+      </footer>
     </div>
   )
 }

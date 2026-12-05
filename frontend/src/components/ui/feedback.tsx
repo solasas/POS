@@ -34,7 +34,7 @@ export function Alert({ children, tone = 'error' }: { children: ReactNode; tone?
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`flex gap-3 rounded-xl border px-4 py-3 text-sm leading-snug ${styles}`}
+      className={`flex gap-3 rounded-lg border px-4 py-3 text-sm leading-snug ${styles}`}
     >
       <Icon name={tone === 'error' ? 'alert' : 'info'} size={18} className="mt-0.5 shrink-0" />
       <div className="min-w-0">{children}</div>
@@ -93,7 +93,7 @@ export function EmptyState({
   illustration?: Illustration
 }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-card/60 px-6 py-12 text-center">
+    <div className="flex flex-col items-center rounded-lg border border-dashed border-slate-300 bg-card/60 px-6 py-12 text-center">
       <EmptyIllustration kind={illustration} />
       <p className="mt-4 font-display text-lg font-semibold text-ink">{title}</p>
       {children && <div className="mt-1.5 max-w-sm text-sm text-slate-500">{children}</div>}

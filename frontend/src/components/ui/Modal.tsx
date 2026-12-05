@@ -46,7 +46,7 @@ export function Modal({ title, onClose, children, locked = false, size = 'md' }:
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`animate-rise max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-card p-6 shadow-pop outline-none sm:rounded-2xl sm:p-7 ${
+        className={`animate-rise max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-card p-6 shadow-pop outline-none sm:rounded-lg sm:p-7 ${
           size === 'lg' ? 'sm:max-w-2xl' : 'sm:max-w-lg'
         }`}
       >
