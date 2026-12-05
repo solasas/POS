@@ -52,7 +52,7 @@ export function TodayCard({ summary, loading }: TodayCardProps) {
               </dt>
               <dd
                 className={`num mt-0.5 font-display text-2xl font-semibold ${
-                  (summary?.profit ?? 0) < 0 ? 'text-red-600' : 'text-emerald-700'
+                  (summary?.profit ?? 0) < 0 ? 'text-red-600' : 'text-success'
                 }`}
               >
                 {loading ? '—' : formatMoney(summary?.profit ?? 0)}
