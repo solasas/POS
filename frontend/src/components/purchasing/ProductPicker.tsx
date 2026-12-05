@@ -51,7 +51,7 @@ export function ProductPicker({ onSelect, selectedIds }: ProductPickerProps) {
             }
           }}
           placeholder="Search by name, SKU or barcode…"
-          className="h-11 w-full rounded-[10px] border border-slate-300 bg-card pr-3 pl-10 text-[15px] text-ink focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none"
+          className="h-11 w-full rounded-[6px] border border-slate-300 bg-card pr-3 pl-10 text-[15px] text-ink focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none"
         />
       </div>
 
