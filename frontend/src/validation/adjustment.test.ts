@@ -13,8 +13,9 @@ describe('validateAdjustment', () => {
     expect(validateAdjustment(v({ amount: '0' }), 'PIECE').amount).toMatch(/zero/)
     expect(validateAdjustment(v({ amount: '' }), 'PIECE').amount).toBeDefined()
   })
-  it('requires a note for count corrections and Other', () => {
-    expect(validateAdjustment(v({ reasonCode: 'COUNT_CORRECTION', amount: '3' }), 'PIECE').note).toBeDefined()
+  it('requires a note only for Other', () => {
+    expect(validateAdjustment(v({ reasonCode: 'COUNT_CORRECTION', amount: '3' }), 'PIECE')).toEqual({})
+    expect(validateAdjustment(v({ reasonCode: 'OTHER', amount: '3' }), 'PIECE').note).toBeDefined()
     expect(validateAdjustment(v({ reasonCode: 'OTHER', amount: '3', note: 'why' }), 'PIECE')).toEqual({})
   })
   it('enforces whole units and non-negative counts', () => {

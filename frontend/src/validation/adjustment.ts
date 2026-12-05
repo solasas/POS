@@ -7,7 +7,7 @@ export const REASONS: { value: AdjustmentReason; label: string; direction: 'decr
   { value: 'EXPIRED', label: 'Expired', direction: 'decrease', noteRequired: false, hint: 'Past its date' },
   { value: 'LOST', label: 'Lost or stolen', direction: 'decrease', noteRequired: false, hint: 'Missing from the shelf or stockroom' },
   { value: 'FOUND', label: 'Found', direction: 'increase', noteRequired: false, hint: 'Stock turned up that was not recorded' },
-  { value: 'COUNT_CORRECTION', label: 'Stock count correction', direction: 'either', noteRequired: true, hint: 'Match the system to a physical count' },
+  { value: 'COUNT_CORRECTION', label: 'Stock count correction', direction: 'either', noteRequired: false, hint: 'Match the system to a physical count' },
   { value: 'OTHER', label: 'Other', direction: 'either', noteRequired: true, hint: 'Anything else; explain below' },
 ]
 

@@ -154,16 +154,16 @@ class InventoryApiIntegrationTest {
     }
 
     @Test
-    void otherAndCountCorrectionNeedAnExplanationAndZeroChangesAreRefused() throws Exception {
+    void otherNeedsAnExplanationCountCorrectionDoesNotAndZeroChangesAreRefused() throws Exception {
         Product p = catalog.product("10.00", "10");
 
         adjust(managerAuth, adj(p, "OTHER", "1", null)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code", equalTo("NOTE_REQUIRED")));
-        adjust(managerAuth, adj(p, "COUNT_CORRECTION", "1", "  ")).andExpect(status().isBadRequest());
+        adjust(managerAuth, adj(p, "COUNT_CORRECTION", "1", "  ")).andExpect(status().isCreated());   // note is optional
         adjust(managerAuth, adj(p, "OTHER", "0", "nothing")).andExpect(status().isBadRequest());
         adjust(managerAuth, adj(p, "OTHER", "2", "Transferred in from another store")).andExpect(status().isCreated());
         adjust(managerAuth, adj(p, "COUNT_CORRECTION", "-1", "Recount aisle 4")).andExpect(status().isCreated());
-        assertThat(catalog.reload(p).getStockQuantity()).isEqualByComparingTo("11");
+        assertThat(catalog.reload(p).getStockQuantity()).isEqualByComparingTo("12");   // 10 + 1 + 2 - 1
     }
 
     @Test

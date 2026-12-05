@@ -44,12 +44,34 @@ describe('InventoryPage', () => {
     await waitFor(() => expect(inventoryService.items).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'OUT_OF_STOCK' })))
   })
 
-  it('opens the adjust panel for the selected product and requires a note for a count correction', async () => {
+  it('opens the adjust panel ready to receive stock, with no confirmation tick needed', async () => {
+    vi.mocked(inventoryService.items).mockResolvedValue(pageOf([item()]))
+    vi.mocked(inventoryService.adjust).mockResolvedValue({ stockAfter: 15, reference: 'MV-000009' } as never)
+    renderWithProviders(<InventoryPage />)
+    await screen.findByRole('form', { name: 'Adjust stock: Whole Milk 1L' })
+    const add = screen.getByRole('button', { name: 'Add to stock' })
+    expect(add).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: '+12' }))
+    expect(screen.getByLabelText('Quantity received')).toHaveValue('12')
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    await userEvent.click(add)
+    await waitFor(() =>
+      expect(inventoryService.adjust).toHaveBeenCalledWith(
+        expect.objectContaining({ productId: 'p1', reasonCode: 'RECEIVED', quantityChange: 12, confirmed: true }),
+      ),
+    )
+  })
+
+  it('lets a count correction be posted without a note', async () => {
     vi.mocked(inventoryService.items).mockResolvedValue(pageOf([item()]))
     renderWithProviders(<InventoryPage />)
-    const panel = await screen.findByRole('form', { name: 'Adjust stock: Whole Milk 1L' })
-    expect(panel).toHaveTextContent('Add a note — it is required for count correction.')
-    expect(screen.getByRole('button', { name: 'Post adjustment' })).toBeDisabled()
+    await screen.findByRole('form', { name: 'Adjust stock: Whole Milk 1L' })
+    await userEvent.click(screen.getByRole('button', { name: 'Count correction' }))
+    expect(screen.getByLabelText('Counted quantity')).toHaveValue('3')
+    await userEvent.clear(screen.getByLabelText('Counted quantity'))
+    await userEvent.type(screen.getByLabelText('Counted quantity'), '5')
+    await userEvent.click(screen.getByRole('checkbox'))
+    expect(screen.getByRole('button', { name: 'Post adjustment' })).toBeEnabled()
   })
 
   it('offers to clear filters when nothing matches', async () => {

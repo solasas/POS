@@ -12,8 +12,8 @@ public enum AdjustmentReason {
     RECEIVED(Direction.INCREASE, false),
     /** Stock turned up that the system did not know about (stock increase). */
     FOUND(Direction.INCREASE, false),
-    /** The physical count differs from the system; either direction, explanation required. */
-    COUNT_CORRECTION(Direction.EITHER, true),
+    /** The physical count differs from the system; either direction, note optional. */
+    COUNT_CORRECTION(Direction.EITHER, false),
     /** Anything else; either direction, explanation required. */
     OTHER(Direction.EITHER, true);
 
