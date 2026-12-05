@@ -11,7 +11,10 @@ import type { CartRequestItem, PosProduct, PricePreview } from '../types/api'
 import PosPage from './PosPage'
 
 vi.mock('../services/posService', () => ({
-  posService: { search: vi.fn(), byBarcode: vi.fn(), preview: vi.fn() },
+  posService: { search: vi.fn(), byBarcode: vi.fn(), preview: vi.fn(), browse: vi.fn() },
+}))
+vi.mock('../services/categoryService', () => ({
+  categoryService: { list: vi.fn().mockResolvedValue({ content: [], page: 0, size: 8, totalElements: 0, totalPages: 0 }) },
 }))
 vi.mock('../services/settingsService', () => ({
   settingsService: { get: vi.fn(), setAllowNegativeStock: vi.fn() },
@@ -70,6 +73,7 @@ beforeEach(() => {
   useAuthStore.setState({ token: 't', user: { id: 'u', name: 'Test', role: 'MANAGER' } })
   settingsGet.mockResolvedValue(OFF)
   search.mockResolvedValue([])
+  vi.mocked(posService.browse).mockResolvedValue([])
   preview.mockImplementation(async (items) => fakePreview(items))
   byBarcode.mockImplementation(async (code) => {
     const found = [...catalog.values()].find((p) => p.barcode === code || p.sku === code)
@@ -257,10 +261,29 @@ describe('POS checkout', () => {
     renderWithProviders(<PosPage />)
     await scan(user, '5000000000011')
     await screen.findByLabelText('Quantity of Whole Milk 1L')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Checkout' })).toBeEnabled())
-    await user.click(screen.getByRole('button', { name: 'Checkout' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Other amount, UPI or card' })).toBeEnabled())
+    await user.click(screen.getByRole('button', { name: 'Other amount, UPI or card' }))
     return { user, dialog: await screen.findByRole('dialog', { name: 'Confirm checkout' }) }
   }
+
+  it('completes a cash sale from the cart panel with one tap on the cash received', async () => {
+    checkout.mockResolvedValue(makeSale())
+    const user = userEvent.setup()
+    renderWithProviders(<PosPage />)
+    await scan(user, '5000000000011')
+    await screen.findByLabelText('Quantity of Whole Milk 1L')
+    const complete = screen.getByRole('button', { name: /Complete sale/ })
+    expect(complete).toBeDisabled()
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Exact' })).toBeEnabled())
+    await user.click(screen.getByRole('button', { name: '₹10' }))
+    expect(screen.getByText('Change to return')).toBeInTheDocument()
+    await user.click(complete)
+
+    await waitFor(() => expect(checkout).toHaveBeenCalledTimes(1))
+    expect(checkout.mock.calls[0][0].payment).toEqual({ method: 'CASH', amountTendered: 10 })
+    expect(await screen.findByRole('region', { name: 'Sale complete' })).toBeInTheDocument()
+  })
 
   it('summarises the order and blocks a cash payment that is too small', async () => {
     const { user, dialog } = await readyToPay()   // total 1.65

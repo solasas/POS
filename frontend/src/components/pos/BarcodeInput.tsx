@@ -1,6 +1,5 @@
 import { forwardRef } from 'react'
 import type { KeyboardEvent } from 'react'
-import { Icon } from '../ui/Icon'
 
 interface BarcodeInputProps {
   value: string
@@ -10,10 +9,20 @@ interface BarcodeInputProps {
   busy?: boolean
 }
 
+function BarcodeGlyph() {
+  return (
+    <svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true" className="shrink-0 text-ink">
+      {[0, 3, 5, 8, 11, 13, 16, 18].map((x, i) => (
+        <rect key={x} x={x} y="0" width={i % 3 === 0 ? 2 : 1} height="14" fill="currentColor" />
+      ))}
+    </svg>
+  )
+}
+
 /**
  * One field for both keyboard-emulating barcode scanners and manual search. A scanner types the
  * digits quickly and finishes with Enter, which triggers an immediate exact lookup with no
- * debounce; ordinary typing instead drives the (debounced) text search shown below.
+ * debounce; ordinary typing instead drives the (debounced) text search.
  */
 export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(function BarcodeInput(
   { value, onChange, onSubmit, busy = false },
@@ -28,43 +37,32 @@ export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(func
   }
 
   return (
-    <div>
-      <label htmlFor="barcode-input" className="eyebrow mb-2 block">
+    <div className="flex h-14 items-center gap-4 rounded-[8px] border border-ink bg-card px-4 shadow-[0_0_0_4px_rgba(0,98,209,0.10)] focus-within:shadow-[0_0_0_4px_rgba(0,98,209,0.18)]">
+      <BarcodeGlyph />
+      <label htmlFor="barcode-input" className="sr-only">
         Scan barcode or search products
       </label>
-      <div className="relative">
-        <Icon
-          name="scan"
-          size={24}
-          className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-emerald-700"
-        />
-        <input
-          id="barcode-input"
-          ref={ref}
-          type="text"
-          inputMode="search"
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Scan or type to search"
-          className="block h-16 w-full rounded-2xl border-2 border-slate-300 bg-card pr-28 pl-14 text-xl font-medium text-ink shadow-[inset_0_1px_2px_rgb(24_34_28/0.06)] transition placeholder:text-base placeholder:font-normal placeholder:text-slate-400 hover:border-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/15 focus:outline-none"
-        />
-        <span className="pointer-events-none absolute top-1/2 right-4 flex -translate-y-1/2 items-center gap-1.5 text-xs text-slate-400">
-          {busy ? (
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-emerald-700" />
-          ) : (
-            <>
-              <kbd className="kbd">Enter</kbd> add
-            </>
-          )}
-        </span>
-      </div>
-      <p className="mt-2 text-xs text-slate-500">
-        <kbd className="kbd">F2</kbd> returns here from anywhere. Enter adds an exact barcode or SKU match.
-      </p>
+      <input
+        id="barcode-input"
+        ref={ref}
+        type="text"
+        inputMode="search"
+        autoComplete="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder="Scan a barcode, or type a name or SKU"
+        className="h-full min-w-0 flex-1 bg-transparent text-[17px] text-ink outline-none placeholder:text-slate-500"
+      />
+      {busy ? (
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-ink" />
+      ) : (
+        <kbd className="kbd" title="Press F1 to come back here">
+          F1
+        </kbd>
+      )}
     </div>
   )
 })
