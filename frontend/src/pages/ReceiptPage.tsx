@@ -72,7 +72,7 @@ export default function ReceiptPage() {
         </div>
       )}
       {receipt.data && (
-        <div className="receipt-sheet ticket mx-auto w-fit bg-white px-4 py-9 animate-rise">
+        <div className="receipt-sheet ticket mx-auto w-fit bg-[#fff] px-4 py-9 animate-rise">
           <ReceiptView receipt={receipt.data} width={width} />
         </div>
       )}

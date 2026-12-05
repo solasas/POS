@@ -84,7 +84,7 @@ export function AttentionQueue({ items, loading }: { items: QueueItem[]; loading
             <Link
               to={item.to}
               className={`inline-flex h-8 shrink-0 items-center rounded-[6px] px-3 text-[13px] font-medium ${
-                item.primary ? 'bg-ink text-white hover:bg-slate-700' : 'bg-card text-ink shadow-[0_0_0_1px_#ebebeb] hover:bg-slate-50'
+                item.primary ? 'bg-ink text-white hover:bg-slate-700' : 'bg-card text-ink shadow-[0_0_0_1px_var(--color-slate-200)] hover:bg-slate-50'
               }`}
             >
               {item.action}

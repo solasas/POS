@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { UserMenu } from '../components/UserMenu'
 import { Icon } from '../components/ui/Icon'
 import { LogoMark, STORE_NAME } from '../components/ui/Logo'
 import { salesService } from '../services/salesService'
@@ -26,15 +27,6 @@ const NAV: NavItem[] = [
 
 const ROLE_LABEL: Record<Role, string> = { ADMIN: 'ADMIN', MANAGER: 'MANAGER', CASHIER: 'CASHIER' }
 
-function initials(name: string | undefined): string {
-  return (name ?? '?')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('')
-}
-
 const startOfToday = () => {
   const d = new Date()
   d.setHours(0, 0, 0, 0)
@@ -59,7 +51,7 @@ function SearchBox() {
   return (
     <form
       role="search"
-      className="ml-auto hidden h-8 w-64 items-center gap-2 rounded-[6px] px-2.5 text-[13px] text-slate-400 shadow-[0_0_0_1px_#ebebeb] focus-within:shadow-[0_0_0_1px_#171717,0_0_0_4px_rgba(0,98,209,0.18)] md:flex"
+      className="ml-auto hidden h-8 w-64 items-center gap-2 rounded-[6px] px-2.5 text-[13px] text-slate-400 shadow-[0_0_0_1px_var(--color-slate-200)] focus-within:shadow-[0_0_0_1px_var(--color-ink),0_0_0_4px_rgba(0,98,209,0.18)] md:flex"
       onSubmit={(event) => {
         event.preventDefault()
         const term = input.current?.value.trim()
@@ -80,7 +72,6 @@ function SearchBox() {
 
 export function AppLayout() {
   const user = useAuthStore((state) => state.user)
-  const logout = useAuthStore((state) => state.logout)
   const location = useLocation()
   const onPos = location.pathname.startsWith('/pos')
   const isManager = hasRole(user?.role, 'MANAGER')
@@ -97,7 +88,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen bg-paper">
-      <header className="no-print sticky top-0 z-30 bg-card shadow-[0_1px_0_#ebebeb]">
+      <header className="no-print sticky top-0 z-30 bg-card shadow-[0_1px_0_var(--color-slate-200)]">
         <div className="flex flex-wrap items-center gap-3 px-4 py-3 md:px-8">
           <Link to="/" aria-label="Today">
             <LogoMark />
@@ -123,6 +114,7 @@ export function AppLayout() {
               <Link to="/" className="text-[13px] text-slate-600 hover:text-ink">
                 Close till
               </Link>
+              <UserMenu />
             </>
           ) : (
             <>
@@ -130,16 +122,8 @@ export function AppLayout() {
               <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">
                 {user ? ROLE_LABEL[user.role] : ''}
               </span>
-              {isManager && <SearchBox />}
-              <span
-                title={user?.name}
-                className={`${isManager ? '' : 'ml-auto'} flex h-[30px] w-[30px] items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold shadow-[0_0_0_1px_#ebebeb]`}
-              >
-                {initials(user?.name)}
-              </span>
-              <button type="button" onClick={logout} className="text-[13px] text-slate-600 hover:text-ink">
-                Sign out
-              </button>
+              {isManager ? <SearchBox /> : <span className="ml-auto" />}
+              <UserMenu />
               <button
                 type="button"
                 className="rounded-[6px] p-1.5 text-slate-600 hover:bg-slate-100 md:hidden"
@@ -165,7 +149,7 @@ export function AppLayout() {
                 onClick={() => setNavOpen(false)}
                 className={({ isActive }) =>
                   `flex shrink-0 items-center gap-1.5 px-0.5 py-[11px] text-sm whitespace-nowrap ${
-                    isActive ? 'text-ink shadow-[inset_0_-2px_0_#171717]' : 'text-slate-600 hover:text-ink'
+                    isActive ? 'text-ink shadow-[inset_0_-2px_0_var(--color-ink)]' : 'text-slate-600 hover:text-ink'
                   }`
                 }
               >

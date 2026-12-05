@@ -72,7 +72,7 @@ function Tile({
       aria-pressed={selected}
       onClick={onClick}
       className={`flex flex-col gap-2 rounded-[8px] bg-card px-4 py-4 text-left transition ${
-        selected ? 'shadow-[0_0_0_2px_#171717]' : 'shadow-[0_0_0_1px_#ebebeb] hover:shadow-[0_0_0_1px_#a1a1a1]'
+        selected ? 'shadow-[0_0_0_2px_var(--color-ink)]' : 'shadow-[0_0_0_1px_var(--color-slate-200)] hover:shadow-[0_0_0_1px_var(--color-slate-400)]'
       }`}
     >
       <span className="eyebrow flex items-center gap-2 !text-slate-600">
@@ -261,7 +261,7 @@ export default function InventoryPage() {
                         aria-selected={isSelected}
                         onClick={() => setSelectedId(item.productId)}
                         className={`cursor-pointer border-b border-slate-100 last:border-b-0 ${
-                          isSelected ? 'bg-slate-50 shadow-[inset_2px_0_0_#171717]' : 'hover:bg-slate-50'
+                          isSelected ? 'bg-slate-50 shadow-[inset_2px_0_0_var(--color-ink)]' : 'hover:bg-slate-50'
                         } ${item.active ? '' : 'text-slate-500'}`}
                       >
                         <td className="px-5 py-3">

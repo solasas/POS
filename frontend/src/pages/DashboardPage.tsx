@@ -78,7 +78,7 @@ function ManagerToday() {
           </h1>
         </div>
         <div className="flex gap-2">
-          <Link to="/inventory" className="inline-flex h-9 items-center rounded-[6px] bg-card px-3.5 text-sm font-medium shadow-[0_0_0_1px_#ebebeb] hover:bg-slate-50">
+          <Link to="/inventory" className="inline-flex h-9 items-center rounded-[6px] bg-card px-3.5 text-sm font-medium shadow-[0_0_0_1px_var(--color-slate-200)] hover:bg-slate-50">
             Adjust stock
           </Link>
           <Link to="/pos" className="inline-flex h-9 items-center rounded-[6px] bg-ink px-3.5 text-sm font-medium text-white hover:bg-slate-700">

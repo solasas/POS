@@ -81,7 +81,7 @@ export function AdjustStockPanel({
   const canPost = Object.keys(errors).length === 0 && (checked || !needsCheck) && !mutation.isPending
   const receiving = values.reasonCode === 'RECEIVED'
   const segment = (active: boolean) =>
-    `h-9 flex-1 rounded-[6px] text-sm transition ${active ? 'bg-card text-ink shadow-[0_0_0_1px_#ebebeb]' : 'text-slate-600 hover:text-ink'}`
+    `h-9 flex-1 rounded-[6px] text-sm transition ${active ? 'bg-card text-ink shadow-[0_0_0_1px_var(--color-slate-200)]' : 'text-slate-600 hover:text-ink'}`
 
   return (
     <form
@@ -111,7 +111,7 @@ export function AdjustStockPanel({
               aria-pressed={values.reasonCode === r.value}
               onClick={() => setReason(r.value)}
               className={`h-9 rounded-full px-3.5 text-sm transition ${
-                values.reasonCode === r.value ? 'bg-ink text-white' : 'bg-card text-ink shadow-[0_0_0_1px_#ebebeb] hover:bg-slate-50'
+                values.reasonCode === r.value ? 'bg-ink text-white' : 'bg-card text-ink shadow-[0_0_0_1px_var(--color-slate-200)] hover:bg-slate-50'
               }`}
             >
               {SHORT_LABEL[r.value]}
@@ -135,7 +135,7 @@ export function AdjustStockPanel({
       )}
 
       <div>
-        <div className="flex h-12 items-center rounded-[8px] bg-card shadow-[0_0_0_1px_#ebebeb]">
+        <div className="flex h-12 items-center rounded-[8px] bg-card shadow-[0_0_0_1px_var(--color-slate-200)]">
           <button type="button" aria-label="Decrease" onClick={() => step(-1)} className="h-full w-11 text-lg text-ink hover:bg-slate-50">
             −
           </button>
@@ -161,7 +161,7 @@ export function AdjustStockPanel({
                 key={n}
                 type="button"
                 onClick={() => step(n)}
-                className="num h-8 flex-1 rounded-[6px] bg-card text-[13px] text-ink shadow-[0_0_0_1px_#ebebeb] hover:bg-slate-50"
+                className="num h-8 flex-1 rounded-[6px] bg-card text-[13px] text-ink shadow-[0_0_0_1px_var(--color-slate-200)] hover:bg-slate-50"
               >
                 +{n}
               </button>
