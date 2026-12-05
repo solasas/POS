@@ -56,6 +56,11 @@ function ManagerToday() {
     queryFn: () => inventoryService.items({ status: 'OUT_OF_STOCK', active: true, sortBy: 'name', size: 2 }),
     enabled: (summary.data?.outOfStockProducts ?? 0) > 0,
   })
+  const sales = useQuery({
+    queryKey: ['dashboard', 'today', new Date().toDateString()],
+    queryFn: () => salesService.summary(localDayRange()),
+    refetchInterval: 60_000,
+  })
   const items = summary.data ? buildQueue(summary.data, outOfStock.data?.content.map((item) => item.name)) : []
   const label = todayLabel.format(new Date()).replace(/,/g, '').toUpperCase().replace(/(\d{2}):(\d{2})$/, '· $1:$2')
 
@@ -85,7 +90,9 @@ function ManagerToday() {
       {summary.isError && <Alert>Could not load the day's tasks: {errorMessage(summary.error)}</Alert>}
 
       <div className="flex flex-wrap items-start gap-6">
-        <div className="min-w-0 flex-[2_1_540px]">
+        <div className="flex min-w-0 flex-[2_1_540px] flex-col gap-6">
+          {sales.isError && <Alert>Could not load today's sales: {errorMessage(sales.error)}</Alert>}
+          <TodayCard summary={sales.data} loading={sales.isPending} />
           <AttentionQueue items={items} loading={summary.isPending} />
         </div>
         <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-6">

@@ -5,7 +5,7 @@ import { Icon } from '../components/ui/Icon'
 import { LogoMark, STORE_NAME } from '../components/ui/Logo'
 import { salesService } from '../services/salesService'
 import { useAuthStore } from '../store/authStore'
-import { hasRole } from '../utils/format'
+import { formatMoney, hasRole } from '../utils/format'
 import type { Role } from '../types/api'
 
 interface NavItem {
@@ -112,7 +112,8 @@ export function AppLayout() {
               <span className="ml-auto text-[13px] text-slate-600">
                 {todays.data && (
                   <>
-                    Sales today <strong className="num font-semibold text-ink">{todays.data.saleCount}</strong>
+                    Sales today <strong className="num font-semibold text-ink">{formatMoney(todays.data.grandTotal)}</strong>
+                    <span className="num"> · {todays.data.saleCount} {todays.data.saleCount === 1 ? 'bill' : 'bills'}</span>
                   </>
                 )}
               </span>
