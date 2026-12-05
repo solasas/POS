@@ -18,7 +18,8 @@ public record PosProductResponse(
         BigDecimal price,
         BigDecimal stockQuantity,
         boolean active,
-        boolean available) {
+        boolean available,
+        boolean lowStock) {
 
     /**
      * @param allowBeyondStock whether billing continues after stock hits zero; when true an active
@@ -36,6 +37,7 @@ public record PosProductResponse(
                 product.getPrice(),
                 product.getStockQuantity(),
                 product.isActive(),
-                product.isActive() && (allowBeyondStock || product.getStockQuantity().signum() > 0));
+                product.isActive() && (allowBeyondStock || product.getStockQuantity().signum() > 0),
+                product.isLowStock());
     }
 }

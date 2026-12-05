@@ -31,6 +31,13 @@ public class PosController {
         return posProductService.search(query);
     }
 
+    @GetMapping("/products/browse")
+    @PreAuthorize("hasRole('CASHIER')")
+    @Operation(summary = "Active products for the till grid, optionally in one category (max 24)")
+    public List<PosProductResponse> browse(@RequestParam(required = false) java.util.UUID categoryId) {
+        return posProductService.browse(categoryId);
+    }
+
     @GetMapping("/products/barcode/{barcode}")
     @PreAuthorize("hasRole('CASHIER')")
     @Operation(summary = "Exact barcode (or SKU) lookup",
