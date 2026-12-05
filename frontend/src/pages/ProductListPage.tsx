@@ -20,7 +20,6 @@ const PAGE_SIZE = 10
 
 const SORT_OPTIONS: { value: ProductSortKey; label: string }[] = [
   { value: 'name', label: 'Name' },
-  { value: 'sku', label: 'SKU' },
   { value: 'price', label: 'Price' },
   { value: 'stock', label: 'Stock' },
   { value: 'createdAt', label: 'Newest' },
@@ -124,7 +123,7 @@ export default function ProductListPage() {
           <input
             type="search"
             aria-label="Search products"
-            placeholder="Search name, SKU or barcode…"
+            placeholder="Search name or barcode…"
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
             className={`${selectClass} w-full pl-10`}
@@ -236,9 +235,11 @@ export default function ProductListPage() {
                     <td className="px-5 py-3.5">
                       <div className="font-medium text-ink">{product.name}</div>
                       <div className="mt-0.5 font-mono text-xs text-slate-500">
-                        {product.sku}
-                        {product.barcode ? ` · ${product.barcode}` : ''}
-                        <span className="lg:hidden"> · {product.categoryName}</span>
+                        {product.barcode}
+                        <span className="lg:hidden">
+                          {product.barcode ? ' · ' : ''}
+                          {product.categoryName}
+                        </span>
                       </div>
                     </td>
                     <td className="hidden px-4 py-3.5 text-slate-600 lg:table-cell">{product.categoryName}</td>
@@ -308,7 +309,7 @@ export default function ProductListPage() {
 
       {adjusting && (
         <AdjustStockDialog
-          product={{ id: adjusting.id, name: adjusting.name, sku: adjusting.sku, unit: adjusting.unit, stockQuantity: adjusting.stockQuantity }}
+          product={{ id: adjusting.id, name: adjusting.name, unit: adjusting.unit, stockQuantity: adjusting.stockQuantity }}
           onClose={() => setAdjusting(null)}
           onAdjusted={(movement) => {
             toast.success(`${adjusting.name}: stock is now ${movement.stockAfter}.`)

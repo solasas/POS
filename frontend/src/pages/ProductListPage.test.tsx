@@ -48,7 +48,6 @@ describe('ProductListPage', () => {
         makeProduct(),
         makeProduct({
           id: 'prod-2',
-          sku: 'BREAD',
           name: 'Loaf',
           price: 2.5,
           stockQuantity: 2,

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { AdjustmentInput, AdjustmentReason, UnitOfMeasure } from '../types/api'
 
 export const REASONS: { value: AdjustmentReason; label: string; direction: 'decrease' | 'increase' | 'either'; noteRequired: boolean; hint: string }[] = [
+  { value: 'RECEIVED', label: 'Received', direction: 'increase', noteRequired: false, hint: 'A delivery or new stock arrived' },
   { value: 'DAMAGED', label: 'Damaged', direction: 'decrease', noteRequired: false, hint: 'Broken or spoiled in store or in transit' },
   { value: 'EXPIRED', label: 'Expired', direction: 'decrease', noteRequired: false, hint: 'Past its date' },
   { value: 'LOST', label: 'Lost or stolen', direction: 'decrease', noteRequired: false, hint: 'Missing from the shelf or stockroom' },
@@ -16,7 +17,7 @@ const decimal = z
   .regex(/^-?\d{0,8}(\.\d{0,3})?$/, 'Enter a number (max 3 decimals)')
 
 export const adjustmentSchema = z.object({
-  reasonCode: z.enum(['DAMAGED', 'EXPIRED', 'LOST', 'FOUND', 'COUNT_CORRECTION', 'OTHER']),
+  reasonCode: z.enum(['RECEIVED', 'DAMAGED', 'EXPIRED', 'LOST', 'FOUND', 'COUNT_CORRECTION', 'OTHER']),
   mode: z.enum(['change', 'count']),
   amount: decimal,
   note: z.string().trim().max(255, 'At most 255 characters'),
@@ -26,8 +27,15 @@ export type AdjustmentFormValues = z.infer<typeof adjustmentSchema>
 
 const WHOLE: UnitOfMeasure[] = ['PIECE', 'PACKET', 'BOX', 'DOZEN']
 
-/** Client-side checks that mirror the server; returns field errors or an empty object. */
-export function validateAdjustment(values: AdjustmentFormValues, unit: UnitOfMeasure): Partial<Record<'amount' | 'note', string>> {
+/**
+ * Client-side checks that mirror the server; returns field errors or an empty object. Pass the
+ * stock on hand to also refuse a change that would take stock below zero.
+ */
+export function validateAdjustment(
+  values: AdjustmentFormValues,
+  unit: UnitOfMeasure,
+  stockOnHand?: number,
+): Partial<Record<'amount' | 'note', string>> {
   const errors: Partial<Record<'amount' | 'note', string>> = {}
   const reason = REASONS.find((r) => r.value === values.reasonCode)!
   const amount = Number(values.amount)
@@ -40,6 +48,8 @@ export function validateAdjustment(values: AdjustmentFormValues, unit: UnitOfMea
     if (amount === 0) errors.amount = 'The change cannot be zero'
     else if (reason.direction === 'decrease' && amount > 0) errors.amount = `${reason.label} removes stock: enter a negative number`
     else if (reason.direction === 'increase' && amount < 0) errors.amount = `${reason.label} adds stock: enter a positive number`
+    else if (stockOnHand !== undefined && stockOnHand + amount < 0)
+      errors.amount = `Only ${stockOnHand} in stock: stock cannot go below zero`
   }
   if (!errors.amount && WHOLE.includes(unit) && !Number.isInteger(amount)) {
     errors.amount = 'This product is counted in whole units'

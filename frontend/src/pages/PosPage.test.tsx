@@ -29,7 +29,7 @@ const preview = vi.mocked(posService.preview)
 const checkout = vi.mocked(salesService.checkout)
 
 const milk = makePosProduct()
-const bread = makePosProduct({ id: 'pos-2', name: 'Sourdough Loaf', sku: 'BREAD', barcode: '5000000000028', price: 3.5 })
+const bread = makePosProduct({ id: 'pos-2', name: 'Sourdough Loaf', barcode: '5000000000028', price: 3.5 })
 const catalog = new Map<string, PosProduct>([
   [milk.id, milk],
   [bread.id, bread],
@@ -76,7 +76,7 @@ beforeEach(() => {
   vi.mocked(posService.browse).mockResolvedValue([])
   preview.mockImplementation(async (items) => fakePreview(items))
   byBarcode.mockImplementation(async (code) => {
-    const found = [...catalog.values()].find((p) => p.barcode === code || p.sku === code)
+    const found = [...catalog.values()].find((p) => p.barcode === code)
     if (!found) throw new ApiError(`No product matches '${code}'`, 404, {}, 'UNKNOWN_BARCODE')
     return found
   })
@@ -433,7 +433,7 @@ describe('billing when out of stock', () => {
 
     await waitFor(() => expect(settingsSet).toHaveBeenCalledWith(true))
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'))
-    expect(screen.getByText(/Stock can go below zero/)).toBeInTheDocument()
+    expect(screen.getByText(/stock stays at zero, never below/)).toBeInTheDocument()
   })
 
   it('shows cashiers the state but does not let them change it', async () => {

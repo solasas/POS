@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
 import { formatQuantity } from '../../utils/format'
-import type { AdjustmentReason, InventoryOrderRef, InventorySummary, MovementType } from '../../types/api'
+import type { AdjustmentReason, InventorySummary, MovementType } from '../../types/api'
 
 const MOVE_TAG: Record<MovementType, string> = { SALE: 'Sale', PURCHASE_RECEIPT: 'Receipt', ADJUSTMENT: 'Adjusted' }
 const REASON_TAG: Record<AdjustmentReason, string> = {
+  RECEIVED: 'Received',
   DAMAGED: 'Damaged',
   EXPIRED: 'Expired',
   LOST: 'Lost',
@@ -12,7 +13,7 @@ const REASON_TAG: Record<AdjustmentReason, string> = {
   OTHER: 'Adjusted',
 }
 
-type Tone = 'danger' | 'oversold' | 'warning'
+type Tone = 'danger' | 'warning'
 
 export interface QueueItem {
   key: string
@@ -24,40 +25,14 @@ export interface QueueItem {
   primary?: boolean
 }
 
-const DOT: Record<Tone, string> = { danger: 'bg-[#e5484d]', oversold: 'bg-oversold', warning: 'bg-[#f5a524]' }
-const MS_PER_DAY = 86_400_000
+const DOT: Record<Tone, string> = { danger: 'bg-[#e5484d]', warning: 'bg-[#f5a524]' }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
-function dayStart(value: string | Date): number {
-  const d = typeof value === 'string' ? new Date(`${value}T00:00:00`) : new Date(value)
-  d.setHours(0, 0, 0, 0)
-  return d.getTime()
-}
-
 /** Turns the inventory summary into the day's to-do list, most urgent first. */
-export function buildQueue(summary: InventorySummary, now: Date = new Date(), outOfStockNames: string[] = []): QueueItem[] {
-  const today = dayStart(now)
+export function buildQueue(summary: InventorySummary, outOfStockNames: string[] = []): QueueItem[] {
   const items: QueueItem[] = []
 
-  const expected = (order: InventoryOrderRef) => (order.expectedDeliveryDate ? dayStart(order.expectedDeliveryDate) : null)
-  const late = summary.outstandingOrders
-    .filter((order) => expected(order) !== null && expected(order)! < today)
-    .sort((a, b) => expected(a)! - expected(b)!)
-  const dueToday = summary.outstandingOrders.filter((order) => expected(order) === today)
-
-  for (const order of late) {
-    const days = Math.round((today - expected(order)!) / MS_PER_DAY)
-    items.push({
-      key: `late-${order.id}`,
-      tone: 'danger',
-      title: `Receive ${order.poNumber} from ${order.supplierName}`,
-      detail: `${plural(days, 'day')} late · ${plural(order.outstandingLines, 'line')} still owed`,
-      action: 'Receive',
-      to: `/purchase-orders/${order.id}/receive`,
-      primary: true,
-    })
-  }
   if (summary.outOfStockProducts > 0) {
     items.push({
       key: 'out',
@@ -69,28 +44,9 @@ export function buildQueue(summary: InventorySummary, now: Date = new Date(), ou
               summary.outOfStockProducts > 2 ? ` and ${summary.outOfStockProducts - 2} more` : ''
             }`
           : 'Customers cannot buy these until they are restocked.',
-      action: 'Reorder',
+      action: 'Restock',
+      primary: true,
       to: '/inventory?status=OUT_OF_STOCK',
-    })
-  }
-  if (summary.oversoldProducts > 0) {
-    items.push({
-      key: 'oversold',
-      tone: 'oversold',
-      title: `${plural(summary.oversoldProducts, 'product')} sold below zero`,
-      detail: 'Stock went below zero. Count the shelf to correct it.',
-      action: 'Start count',
-      to: '/inventory?status=OVERSOLD',
-    })
-  }
-  for (const order of dueToday) {
-    items.push({
-      key: `due-${order.id}`,
-      tone: 'warning',
-      title: `${order.poNumber} from ${order.supplierName} arrives today`,
-      detail: plural(order.outstandingLines, 'line') + ' owed',
-      action: 'Open order',
-      to: `/purchase-orders/${order.id}`,
     })
   }
   if (summary.lowStockProducts > 0) {
@@ -114,7 +70,7 @@ export function AttentionQueue({ items, loading }: { items: QueueItem[]; loading
       {loading && <p className="border-t border-slate-100 px-5 py-6 text-sm text-slate-500">Loading…</p>}
       {!loading && items.length === 0 && (
         <p className="border-t border-slate-100 px-5 py-6 text-sm text-slate-600">
-          Nothing needs you right now: no late deliveries, no empty shelves.
+          Nothing needs you right now: no empty or low shelves.
         </p>
       )}
       <ul>
@@ -140,6 +96,11 @@ export function AttentionQueue({ items, loading }: { items: QueueItem[]; loading
   )
 }
 
+/** Active products above their low-stock level. */
+function healthyCount(summary: InventorySummary): number {
+  return Math.max(summary.activeProducts - summary.lowStockProducts - summary.outOfStockProducts, 0)
+}
+
 function Cell({ label, value, to, danger }: { label: string; value: number | undefined; to: string; danger?: boolean }) {
   return (
     <Link to={to} className="flex flex-col gap-2 border-r border-b border-slate-200 px-5 py-[18px] hover:bg-slate-50">
@@ -161,7 +122,7 @@ export function StockGrid({ summary }: { summary: InventorySummary | undefined }
         </span>
       ))}
       <Cell label="Active products" value={summary?.activeProducts} to="/inventory" />
-      <Cell label="Awaiting delivery" value={summary?.outstandingOrderCount} to="/receiving" />
+      <Cell label="In stock" value={summary ? healthyCount(summary) : undefined} to="/inventory?status=IN_STOCK" />
       <Cell label="Low stock" value={summary?.lowStockProducts} to="/inventory?status=LOW_STOCK" />
       <Cell label="Out of stock" value={summary?.outOfStockProducts} to="/inventory?status=OUT_OF_STOCK" danger />
     </section>
@@ -169,29 +130,12 @@ export function StockGrid({ summary }: { summary: InventorySummary | undefined }
 }
 
 export function OnTrack({ summary }: { summary: InventorySummary }) {
-  const healthy = Math.max(summary.activeProducts - summary.lowStockProducts - summary.outOfStockProducts - summary.oversoldProducts, 0)
-  const received = summary.recentlyReceivedOrders.slice(0, 2)
+  const healthy = healthyCount(summary)
   return (
     <section className="card flex flex-col gap-2.5 px-5 py-[18px]">
       <span className="eyebrow !text-slate-600">On track</span>
       <p className="text-sm leading-[1.55]">
         {healthy.toLocaleString('en-IN')} {healthy === 1 ? 'product is' : 'products are'} above their low-stock level.
-        {received.length > 0 && (
-          <>
-            {' '}
-            Recently received:{' '}
-            {received.map((order, index) => (
-              <span key={order.id}>
-                {index > 0 && ', '}
-                <Link to={`/purchase-orders/${order.id}`} className="font-mono text-[13px] text-link hover:underline">
-                  {order.poNumber}
-                </Link>
-                {order.status === 'RECEIVED' ? ' complete' : ' partly'}
-              </span>
-            ))}
-            .
-          </>
-        )}
       </p>
       <Link to="/inventory" className="text-[13px] text-link hover:underline">
         Open inventory
@@ -205,15 +149,15 @@ export function LatestMovements({ summary }: { summary: InventorySummary }) {
     <section className="card">
       <div className="flex justify-between px-5 py-3.5">
         <span className="eyebrow !text-slate-600">Latest movements</span>
-        <Link to="/inventory/movements" className="text-[13px] text-link hover:underline">
-          Ledger
+        <Link to="/inventory" className="text-[13px] text-link hover:underline">
+          Inventory
         </Link>
       </div>
       {summary.recentMovements.length === 0 && <p className="border-t border-slate-100 px-5 py-4 text-sm text-slate-500">No movements yet.</p>}
       {summary.recentMovements.slice(0, 5).map((m) => (
         <Link
           key={m.id}
-          to={`/inventory/movements?movement=${m.id}`}
+          to={`/inventory?q=${encodeURIComponent(m.product.name)}`}
           className="num grid grid-cols-[minmax(0,1fr)_56px_84px] gap-2.5 border-t border-slate-100 px-5 py-[11px] text-[13px] hover:bg-slate-50"
         >
           <span className="truncate">{m.product.name}</span>

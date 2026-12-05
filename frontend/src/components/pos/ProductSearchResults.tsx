@@ -25,10 +25,9 @@ export function ProductSearchResults({ products, onSelect, allowBeyondStock = fa
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-ink">{product.name}</span>
-                <span className="mt-0.5 block truncate font-mono text-xs text-slate-500">
-                  {product.sku}
-                  {product.barcode ? ` · ${product.barcode}` : ''}
-                </span>
+                {product.barcode && (
+                  <span className="mt-0.5 block truncate font-mono text-xs text-slate-500">{product.barcode}</span>
+                )}
               </span>
               <span className="shrink-0 text-right">
                 {beyond ? (

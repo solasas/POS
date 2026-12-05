@@ -1,7 +1,6 @@
 import { productFormSchema, toProductInput } from './product'
 
 const valid = {
-  sku: 'MILK-1',
   barcode: '',
   name: 'Whole Milk',
   description: '',
@@ -16,7 +15,6 @@ describe('productFormSchema', () => {
   it('accepts a valid product and converts it to the API shape', () => {
     const parsed = productFormSchema.parse(valid)
     expect(toProductInput(parsed)).toEqual({
-      sku: 'MILK-1',
       barcode: null,
       name: 'Whole Milk',
       description: null,
@@ -40,12 +38,12 @@ describe('productFormSchema', () => {
     expect(productFormSchema.safeParse({ ...valid, costPrice: '-0.01' }).success).toBe(false)
   })
 
-  it('requires SKU, name and category and restricts SKU characters', () => {
-    const result = productFormSchema.safeParse({ ...valid, sku: 'bad sku!', name: ' ', categoryId: '' })
+  it('requires name and category', () => {
+    const result = productFormSchema.safeParse({ ...valid, name: ' ', categoryId: '' })
     expect(result.success).toBe(false)
     if (!result.success) {
       const fields = result.error.issues.map((issue) => issue.path[0])
-      expect(fields).toEqual(expect.arrayContaining(['sku', 'name', 'categoryId']))
+      expect(fields).toEqual(expect.arrayContaining(['name', 'categoryId']))
     }
   })
 

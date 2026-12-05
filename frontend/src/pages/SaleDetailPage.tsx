@@ -76,10 +76,7 @@ export default function SaleDetailPage() {
                   <tr key={item.productId}>
                     <td className="px-5 py-3.5">
                       <div className="font-medium text-ink">{item.name}</div>
-                      <div className="mt-0.5 font-mono text-xs text-slate-500">
-                        {item.sku}
-                        {item.barcode ? ` · ${item.barcode}` : ''}
-                      </div>
+                      {item.barcode && <div className="mt-0.5 font-mono text-xs text-slate-500">{item.barcode}</div>}
                     </td>
                     <td className="num px-4 py-3.5 text-right">
                       {formatQuantity(item.quantity)} {UNIT_SHORT[item.unit]}

@@ -14,12 +14,6 @@ const decimal = (maxDecimals: number) =>
     )
 
 export const productFormSchema = z.object({
-  sku: z
-    .string()
-    .trim()
-    .min(1, 'SKU is required')
-    .max(64, 'At most 64 characters')
-    .regex(/^[A-Za-z0-9._-]+$/, "Only letters, digits, '.', '_' and '-'"),
   barcode: z
     .string()
     .trim()
@@ -38,7 +32,6 @@ export type ProductFormValues = z.infer<typeof productFormSchema>
 
 export function toProductInput(values: ProductFormValues): ProductInput {
   return {
-    sku: values.sku,
     barcode: values.barcode || null,
     name: values.name,
     description: values.description || null,

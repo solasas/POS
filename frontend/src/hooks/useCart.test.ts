@@ -106,7 +106,7 @@ describe('useCart', () => {
 
     act(() => {
       result.current.add(makePosProduct())
-      result.current.add(makePosProduct({ id: 'b', sku: 'B' }))
+      result.current.add(makePosProduct({ id: 'b' }))
     })
     act(() => result.current.remove('pos-1'))
     expect(result.current.lines.map((l) => l.product.id)).toEqual(['b'])

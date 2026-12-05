@@ -56,7 +56,7 @@ function ManagerToday() {
     queryFn: () => inventoryService.items({ status: 'OUT_OF_STOCK', active: true, sortBy: 'name', size: 2 }),
     enabled: (summary.data?.outOfStockProducts ?? 0) > 0,
   })
-  const items = summary.data ? buildQueue(summary.data, new Date(), outOfStock.data?.content.map((item) => item.name)) : []
+  const items = summary.data ? buildQueue(summary.data, outOfStock.data?.content.map((item) => item.name)) : []
   const label = todayLabel.format(new Date()).replace(/,/g, '').toUpperCase().replace(/(\d{2}):(\d{2})$/, '· $1:$2')
 
   return (
@@ -76,8 +76,8 @@ function ManagerToday() {
           <Link to="/inventory" className="inline-flex h-9 items-center rounded-[6px] bg-card px-3.5 text-sm font-medium shadow-[0_0_0_1px_#ebebeb] hover:bg-slate-50">
             Adjust stock
           </Link>
-          <Link to="/purchase-orders/new" className="inline-flex h-9 items-center rounded-[6px] bg-ink px-3.5 text-sm font-medium text-white hover:bg-slate-700">
-            New purchase order
+          <Link to="/pos" className="inline-flex h-9 items-center rounded-[6px] bg-ink px-3.5 text-sm font-medium text-white hover:bg-slate-700">
+            Open point of sale
           </Link>
         </div>
       </div>

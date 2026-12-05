@@ -26,9 +26,9 @@ const DISCOUNTS = [0, 5, 10, 15]
 function StockLabel({ product, allowBeyondStock }: { product: PosProduct; allowBeyondStock: boolean }) {
   if (product.stockQuantity <= 0) {
     return (
-      <span className={`flex items-center gap-1.5 text-xs ${allowBeyondStock ? 'text-oversold' : 'text-red-600'}`}>
-        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${allowBeyondStock ? 'bg-oversold' : 'bg-red-500'}`} />
-        {product.stockQuantity < 0 ? `Oversold · ${formatQuantity(product.stockQuantity)}` : 'Out of stock'}
+      <span className={`flex items-center gap-1.5 text-xs ${allowBeyondStock ? 'text-amber-600' : 'text-red-600'}`}>
+        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${allowBeyondStock ? 'bg-amber-400' : 'bg-red-500'}`} />
+        Out of stock
       </span>
     )
   }
@@ -74,7 +74,7 @@ function ProductGrid({
               }`}
             >
               <span className="text-[15px] leading-snug text-ink">{product.name}</span>
-              <span className="mt-1.5 font-mono text-xs text-slate-400">{product.sku}</span>
+              {product.barcode && <span className="mt-1.5 font-mono text-xs text-slate-400">{product.barcode}</span>}
               <span className="mt-auto flex items-end justify-between gap-2 pt-3">
                 <span className="num text-[15px] font-semibold text-ink">{formatMoney(product.price)}</span>
                 <StockLabel product={product} allowBeyondStock={allowBeyondStock} />
@@ -157,7 +157,7 @@ export default function PosPage() {
     } catch (error) {
       const apiError = toApiError(error)
       if (apiError.status === 404) {
-        // not an exact barcode/SKU: if text search narrowed to exactly one product, use that
+        // not an exact barcode: if text search narrowed to exactly one product, use that
         const only = search.data && search.data.length === 1 && term === code ? search.data[0] : null
         if (only) {
           addProduct(only)
@@ -312,7 +312,7 @@ export default function PosPage() {
         {showResults && search.isError && <Alert>Search failed: {toApiError(search.error).message}</Alert>}
         {showResults && search.data && search.data.length === 0 && (
           <EmptyState title={`No products match "${text.trim()}"`} illustration="search">
-            Check the spelling, or try the SKU or barcode.
+            Check the spelling, or try the barcode.
           </EmptyState>
         )}
         {showResults && search.data && search.data.length > 0 && (

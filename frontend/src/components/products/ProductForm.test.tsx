@@ -8,7 +8,6 @@ import { ProductForm } from './ProductForm'
 const categories = [makeCategory(), makeCategory({ id: 'cat-2', name: 'Bakery' })]
 
 async function fillValid(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText('SKU'), 'MILK-1')
   await user.type(screen.getByLabelText('Name'), 'Whole Milk')
   await user.selectOptions(screen.getByLabelText('Category'), 'cat-1')
   await user.type(screen.getByLabelText('Selling price'), '1.99')
@@ -21,8 +20,7 @@ describe('ProductForm', () => {
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Create product' }))
 
-    expect(await screen.findByText('SKU is required')).toBeInTheDocument()
-    expect(screen.getByText('Name is required')).toBeInTheDocument()
+    expect(await screen.findByText('Name is required')).toBeInTheDocument()
     expect(screen.getByText('Select a category')).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
   })
@@ -37,7 +35,6 @@ describe('ProductForm', () => {
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     expect(onSubmit).toHaveBeenCalledWith({
-      sku: 'MILK-1',
       barcode: null,
       name: 'Whole Milk',
       description: null,
@@ -49,18 +46,18 @@ describe('ProductForm', () => {
     })
   })
 
-  it('maps a server-side duplicate SKU error onto the SKU field', async () => {
+  it('maps a server-side duplicate barcode error onto the barcode field', async () => {
     const onSubmit = vi
       .fn()
-      .mockRejectedValue(new ApiError("SKU 'MILK-1' is already in use", 409, { sku: "SKU 'MILK-1' is already in use" }))
+      .mockRejectedValue(new ApiError("Barcode '123' is already in use", 409, { barcode: "Barcode '123' is already in use" }))
     const user = userEvent.setup()
     render(<ProductForm categories={categories} onSubmit={onSubmit} onCancel={() => {}} />)
 
     await fillValid(user)
     await user.click(screen.getByRole('button', { name: 'Create product' }))
 
-    expect(await screen.findByText("SKU 'MILK-1' is already in use")).toBeInTheDocument()
-    expect(screen.getByLabelText('SKU')).toHaveAttribute('aria-invalid', 'true')
+    expect(await screen.findByText("Barcode '123' is already in use")).toBeInTheDocument()
+    expect(screen.getByLabelText('Barcode')).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('shows a general error when the server error is not tied to a field', async () => {
@@ -98,7 +95,7 @@ describe('ProductForm', () => {
       <ProductForm categories={[...categories, inactive]} product={product} onSubmit={vi.fn()} onCancel={() => {}} />,
     )
 
-    expect(screen.getByLabelText('SKU')).toHaveValue('MILK-1')
+    expect(screen.getByLabelText('Name')).toHaveValue('Whole Milk 1L')
     expect(screen.getByLabelText('Selling price')).toHaveValue('1.09')
     expect(screen.getByRole('option', { name: 'Legacy (inactive)' })).toBeInTheDocument()
     expect(screen.getByLabelText('Category')).toHaveValue('cat-3')

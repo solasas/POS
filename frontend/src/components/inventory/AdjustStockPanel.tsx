@@ -9,6 +9,7 @@ import { formatQuantity, UNIT_SHORT } from '../../utils/format'
 import type { AdjustableProduct } from './AdjustStockDialog'
 
 const SHORT_LABEL: Record<AdjustmentReason, string> = {
+  RECEIVED: 'Received',
   DAMAGED: 'Damaged',
   EXPIRED: 'Expired',
   LOST: 'Lost',
@@ -44,7 +45,7 @@ export function AdjustStockPanel({
   const reason = REASONS.find((r) => r.value === values.reasonCode)!
   const amount = Number(values.amount)
   const after = values.mode === 'count' ? amount : round(product.stockQuantity + (Number.isNaN(amount) ? 0 : amount))
-  const errors = validateAdjustment(values, product.unit)
+  const errors = validateAdjustment(values, product.unit, product.stockQuantity)
   const firstError = errors.amount ?? (errors.note ? `Add a note — it is required for ${SHORT_LABEL[values.reasonCode].toLowerCase()}.` : null)
 
   const mutation = useMutation({
@@ -93,7 +94,7 @@ export function AdjustStockPanel({
         <p className="eyebrow !text-slate-600">Adjust stock</p>
         <h2 className="mt-1.5 text-[19px] leading-snug font-semibold tracking-[-0.03em]">{product.name}</h2>
         <p className="mt-1 font-mono text-xs text-slate-500 uppercase">
-          {product.sku} · On hand <span className="num">{formatQuantity(product.stockQuantity)}</span> {UNIT_SHORT[product.unit]}
+          On hand <span className="num">{formatQuantity(product.stockQuantity)}</span> {UNIT_SHORT[product.unit]}
         </p>
       </div>
 
