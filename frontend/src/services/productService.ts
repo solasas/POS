@@ -26,4 +26,8 @@ export const productService = {
     const { data } = await apiClient.patch<Product>(`/products/${id}/status`, { active })
     return data
   },
+
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`/products/${id}`)
+  },
 }
