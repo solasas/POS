@@ -40,7 +40,8 @@ public class Product {
     @Column(columnDefinition = "uuid", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(unique = true, length = 64)
+    /** Unique among products that are not deleted. */
+    @Column(length = 64)
     private String barcode;
 
     @Column(nullable = false)
@@ -83,6 +84,10 @@ public class Product {
     @Builder.Default
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
+
+    /** Set when deleted: the row stays for sales and stock history but is hidden everywhere else. */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
