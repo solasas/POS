@@ -1,4 +1,4 @@
-export const STORE_NAME: string = import.meta.env.VITE_STORE_NAME ?? 'Stockora Supermarket'
+export const STORE_NAME: string = import.meta.env.VITE_STORE_NAME ?? 'VISHNUPRIYA'
 
 /** Square store mark: the first letter of the store name on ink. */
 export function LogoMark({ size = 24 }: { size?: number }) {

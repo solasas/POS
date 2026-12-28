@@ -4,6 +4,7 @@ import type { Role } from '../types/api'
 import { useTheme } from '../utils/theme'
 import type { ThemePreference } from '../utils/theme'
 import { Icon } from './ui/Icon'
+import { STORE_NAME } from './ui/Logo'
 
 const ROLE_LABEL: Record<Role, string> = { ADMIN: 'Admin', MANAGER: 'Manager', CASHIER: 'Cashier' }
 const THEMES: { value: ThemePreference; label: string }[] = [
@@ -105,7 +106,7 @@ export function UserMenu() {
           <div className="border-t border-slate-200 pt-1.5">
             {confirming ? (
               <div className="px-2.5 py-2">
-                <p className="text-[13px] text-ink">Sign out of Stockora?</p>
+                <p className="text-[13px] text-ink">Sign out of {STORE_NAME}?</p>
                 <div className="mt-2 flex gap-2">
                   <button
                     type="button"
