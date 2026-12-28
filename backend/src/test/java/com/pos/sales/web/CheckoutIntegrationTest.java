@@ -576,4 +576,23 @@ class CheckoutIntegrationTest {
                 .andExpect(status().isOk());
         assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("3");
     }
+
+    @Test
+    void deletingASoldProductKeepsItsSalesAndStockHistoryButStopsNewSales() throws Exception {
+        Product p = fixtures.product("5.00", "3");
+        MvcResult sale = client.checkout(cashierAuth, body("CARD", null, null, p.getId(), 1))
+                .andExpect(status().isCreated()).andReturn();
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/products/{id}", p.getId())
+                .header("Authorization", managerAuth)).andExpect(status().isNoContent());
+
+        client.get(cashierAuth, "/api/sales/receipt/{n}", client.json(sale).get("saleNumber").asText())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sale.items[0].name", equalTo(p.getName())));
+        mockMvc.perform(get("/api/inventory/movements").param("productId", p.getId().toString()).header("Authorization", managerAuth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].product.name", equalTo(p.getName())));
+        client.checkout(cashierAuth, body("CARD", null, null, p.getId(), 1)).andExpect(status().isConflict());
+        assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("2");
+    }
 }

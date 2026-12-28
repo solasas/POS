@@ -1,6 +1,7 @@
 package com.pos.catalog.web;
 
 import static org.hamcrest.Matchers.equalTo;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -159,5 +160,37 @@ class CategoryApiIntegrationTest {
 
     private static String uniqueName() {
         return "Cat-" + UUID.randomUUID().toString().substring(0, 8);
+    }
+
+    @Test
+    void anEmptyCategoryCanBeDeletedAndItsNameReused() throws Exception {
+        String name = uniqueName();
+        String id = createCategory(name, null);
+        mockMvc.perform(delete("/api/categories/{id}", id).header("Authorization", cashierAuth)).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/categories/{id}", id).header("Authorization", managerAuth)).andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/categories/{id}", id).header("Authorization", managerAuth)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/categories").header("Authorization", managerAuth).param("search", name))
+                .andExpect(jsonPath("$.totalElements", equalTo(0)));
+        createCategory(name.toUpperCase(), null);
+    }
+
+    @Test
+    void aCategoryWithProductsIsOnlyDeletableOnceTheyAreGone() throws Exception {
+        String id = createCategory(uniqueName(), null);
+        String product = "{\"name\": \"In use\", \"categoryId\": \"%s\", \"unit\": \"PIECE\", \"price\": 1, \"costPrice\": 0, \"lowStockThreshold\": 0}".formatted(id);
+        MvcResult created = mockMvc.perform(post("/api/products").header("Authorization", managerAuth)
+                .contentType(MediaType.APPLICATION_JSON).content(product)).andExpect(status().isCreated()).andReturn();
+        String productId = objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asText();
+
+        mockMvc.perform(delete("/api/categories/{id}", id).header("Authorization", managerAuth))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", org.hamcrest.Matchers.containsString("still has 1 product.")));
+
+        mockMvc.perform(delete("/api/products/{id}", productId).header("Authorization", managerAuth)).andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/categories/{id}", id).header("Authorization", managerAuth)).andExpect(status().isNoContent());
+        // a deleted category cannot take new products
+        mockMvc.perform(post("/api/products").header("Authorization", managerAuth)
+                .contentType(MediaType.APPLICATION_JSON).content(product)).andExpect(status().isBadRequest());
     }
 }

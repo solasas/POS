@@ -2,6 +2,7 @@ package com.pos.catalog.web;
 
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -354,5 +355,37 @@ class ProductApiIntegrationTest {
 
     private static String token() {
         return UUID.randomUUID().toString().substring(0, 8);
+    }
+
+    // ---- delete --------------------------------------------------------------
+
+    @Test
+    void aDeletedProductDisappearsAndItsBarcodeCanBeReused() throws Exception {
+        String name = "Gone-" + token();
+        String barcode = "6" + token().replaceAll("[^0-9]", "3");
+        String id = createProduct(barcode, name, "1.00");
+
+        mockMvc.perform(delete("/api/products/{id}", id).header("Authorization", managerAuth))
+                .andExpect(status().isNoContent());
+
+        search(name).andExpect(jsonPath("$.totalElements", equalTo(0)));
+        mockMvc.perform(get("/api/products/{id}", id).header("Authorization", managerAuth)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/products/barcode/{b}", barcode).header("Authorization", cashierAuth)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/pos/products/barcode/{b}", barcode).header("Authorization", cashierAuth)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/inventory").header("Authorization", managerAuth).param("search", name))
+                .andExpect(jsonPath("$.totalElements", equalTo(0)));
+        // it cannot come back or be deleted twice
+        mockMvc.perform(patch("/api/products/{id}/status", id).header("Authorization", managerAuth)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"active\": true}")).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/products/{id}", id).header("Authorization", managerAuth)).andExpect(status().isNotFound());
+
+        createProduct(barcode, "Replacement", "2.00");
+    }
+
+    @Test
+    void cashiersCannotDeleteProducts() throws Exception {
+        String id = createProduct(null, "Keep", "1.00");
+        mockMvc.perform(delete("/api/products/{id}", id).header("Authorization", cashierAuth)).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/products/{id}", id).header("Authorization", cashierAuth)).andExpect(status().isOk());
     }
 }
