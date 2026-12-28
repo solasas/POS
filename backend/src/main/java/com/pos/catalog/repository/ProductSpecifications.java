@@ -12,6 +12,11 @@ public final class ProductSpecifications {
     private ProductSpecifications() {
     }
 
+    /** Every product list starts from this: deleted products only live on in history. */
+    public static Specification<Product> notDeleted() {
+        return (root, query, cb) -> cb.isNull(root.get("deletedAt"));
+    }
+
     /** Case-insensitive "contains" match on name or barcode. */
     public static Specification<Product> matchesSearch(String term) {
         if (term == null || term.isBlank()) {

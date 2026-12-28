@@ -51,7 +51,7 @@ class ProductServiceTest {
 
     @Test
     void createNormalizesInputAndStartsWithZeroStock() {
-        when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
+        when(categoryRepository.findByIdAndDeletedAtIsNull(category.getId())).thenReturn(Optional.of(category));
         when(productRepository.save(any(Product.class))).thenAnswer(inv -> {
             Product p = inv.getArgument(0);
             p.setId(UUID.randomUUID());
@@ -72,7 +72,7 @@ class ProductServiceTest {
 
     @Test
     void createRejectsADuplicateBarcode() {
-        when(productRepository.existsByBarcode("123")).thenReturn(true);
+        when(productRepository.existsByBarcodeAndDeletedAtIsNull("123")).thenReturn(true);
 
         assertThatThrownBy(() -> service.create(request("123")))
                 .isInstanceOfSatisfying(CatalogConflictException.class,
@@ -81,7 +81,7 @@ class ProductServiceTest {
 
     @Test
     void createRejectsAMissingCategory() {
-        when(categoryRepository.findById(category.getId())).thenReturn(Optional.empty());
+        when(categoryRepository.findByIdAndDeletedAtIsNull(category.getId())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.create(request(null)))
                 .isInstanceOfSatisfying(CatalogValidationException.class,
@@ -91,7 +91,7 @@ class ProductServiceTest {
     @Test
     void createRejectsAnInactiveCategory() {
         category.setActive(false);
-        when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
+        when(categoryRepository.findByIdAndDeletedAtIsNull(category.getId())).thenReturn(Optional.of(category));
 
         assertThatThrownBy(() -> service.create(request(null)))
                 .isInstanceOf(CatalogValidationException.class)
@@ -104,7 +104,7 @@ class ProductServiceTest {
         Product existing = Product.builder().id(UUID.randomUUID()).name("Old")
                 .category(category).unit(UnitOfMeasure.PIECE).price(BigDecimal.ONE).build();
         when(productRepository.findByIdWithCategory(existing.getId())).thenReturn(Optional.of(existing));
-        when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
+        when(categoryRepository.findByIdAndDeletedAtIsNull(category.getId())).thenReturn(Optional.of(category));
 
         service.update(existing.getId(), request(null));
 

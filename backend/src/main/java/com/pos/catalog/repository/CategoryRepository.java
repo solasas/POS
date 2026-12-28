@@ -1,5 +1,6 @@
 package com.pos.catalog.repository;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,7 +10,9 @@ import com.pos.catalog.entity.Category;
 
 public interface CategoryRepository extends JpaRepository<Category, UUID>, JpaSpecificationExecutor<Category> {
 
-    boolean existsByNameIgnoreCase(String name);
+    Optional<Category> findByIdAndDeletedAtIsNull(UUID id);
 
-    boolean existsByNameIgnoreCaseAndIdNot(String name, UUID id);
+    boolean existsByNameIgnoreCaseAndDeletedAtIsNull(String name);
+
+    boolean existsByNameIgnoreCaseAndIdNotAndDeletedAtIsNull(String name, UUID id);
 }
