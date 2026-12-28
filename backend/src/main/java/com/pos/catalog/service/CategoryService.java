@@ -1,5 +1,6 @@
 package com.pos.catalog.service;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -14,6 +15,7 @@ import com.pos.catalog.entity.Category;
 import com.pos.catalog.exception.CatalogConflictException;
 import com.pos.catalog.exception.CatalogEntryNotFoundException;
 import com.pos.catalog.repository.CategoryRepository;
+import com.pos.catalog.repository.ProductRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,10 +24,11 @@ import lombok.RequiredArgsConstructor;
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
+    private final ProductRepository productRepository;
 
     @Transactional(readOnly = true)
     public Page<CategoryResponse> list(String search, Boolean active, Pageable pageable) {
-        Specification<Category> spec = (root, query, cb) -> cb.conjunction();
+        Specification<Category> spec = (root, query, cb) -> cb.isNull(root.get("deletedAt"));
         if (search != null && !search.isBlank()) {
             String pattern = "%" + search.trim().toLowerCase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
             spec = spec.and((root, query, cb) -> cb.like(cb.lower(root.get("name")), pattern, '\\'));
@@ -44,7 +47,7 @@ public class CategoryService {
     @Transactional
     public CategoryResponse create(CategoryRequest request) {
         String name = request.name().trim();
-        if (categoryRepository.existsByNameIgnoreCase(name)) {
+        if (categoryRepository.existsByNameIgnoreCaseAndDeletedAtIsNull(name)) {
             throw new CatalogConflictException("name", "A category named '" + name + "' already exists");
         }
         Category category = Category.builder()
@@ -58,7 +61,7 @@ public class CategoryService {
     public CategoryResponse update(UUID id, CategoryRequest request) {
         Category category = find(id);
         String name = request.name().trim();
-        if (categoryRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
+        if (categoryRepository.existsByNameIgnoreCaseAndIdNotAndDeletedAtIsNull(name, id)) {
             throw new CatalogConflictException("name", "A category named '" + name + "' already exists");
         }
         category.setName(name);
@@ -73,8 +76,21 @@ public class CategoryService {
         return CategoryResponse.from(category);
     }
 
+    /** Deletes an empty category. One that still has products is refused, so none lose their category. */
+    @Transactional
+    public void delete(UUID id) {
+        Category category = find(id);
+        long products = productRepository.countByCategoryIdAndDeletedAtIsNull(id);
+        if (products > 0) {
+            throw new CatalogConflictException("\"" + category.getName() + "\" still has " + products
+                    + (products == 1 ? " product" : " products") + ". Move or delete them first.");
+        }
+        category.setActive(false);
+        category.setDeletedAt(Instant.now());
+    }
+
     private Category find(UUID id) {
-        return categoryRepository.findById(id)
+        return categoryRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new CatalogEntryNotFoundException("Category", id));
     }
 

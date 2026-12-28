@@ -6,6 +6,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -75,5 +76,13 @@ public class CategoryController {
     @Operation(summary = "Activate or deactivate a category (MANAGER+)")
     public CategoryResponse setStatus(@PathVariable UUID id, @Valid @RequestBody StatusRequest request) {
         return categoryService.setActive(id, request.active());
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('MANAGER')")
+    @Operation(summary = "Delete a category (MANAGER+)", description = "Refused while it still has products.")
+    public void delete(@PathVariable UUID id) {
+        categoryService.delete(id);
     }
 }

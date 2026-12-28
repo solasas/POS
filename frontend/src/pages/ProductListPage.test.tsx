@@ -9,7 +9,7 @@ import type { Page, Product } from '../types/api'
 import ProductListPage from './ProductListPage'
 
 vi.mock('../services/productService', () => ({
-  productService: { list: vi.fn(), setActive: vi.fn() },
+  productService: { list: vi.fn(), setActive: vi.fn(), remove: vi.fn() },
 }))
 vi.mock('../services/categoryService', () => ({
   categoryService: { list: vi.fn() },
@@ -17,6 +17,7 @@ vi.mock('../services/categoryService', () => ({
 
 const list = vi.mocked(productService.list)
 const setActive = vi.mocked(productService.setActive)
+const remove = vi.mocked(productService.remove)
 
 function page(content: Product[], overrides: Partial<Page<Product>> = {}): Page<Product> {
   return { content, page: 0, size: 10, totalElements: content.length, totalPages: 1, ...overrides }
@@ -126,15 +127,31 @@ describe('ProductListPage', () => {
     await waitFor(() => expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 })))
   })
 
-  it('lets a manager deactivate a product after confirmation', async () => {
+  it('deletes a product only after the manager confirms', async () => {
     list.mockResolvedValue(page([makeProduct()]))
-    setActive.mockResolvedValue(makeProduct({ active: false }))
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    remove.mockResolvedValue(undefined)
+    const user = userEvent.setup()
     renderWithProviders(<ProductListPage />)
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Deactivate' }))
+    await user.click(await screen.findByRole('button', { name: 'Delete' }))
+    const dialog = screen.getByRole('dialog', { name: 'Delete Whole Milk 1L?' })
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(remove).not.toHaveBeenCalled()
 
-    await waitFor(() => expect(setActive).toHaveBeenCalledWith('prod-1', false))
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(remove).toHaveBeenCalledWith('prod-1'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('can bring back a product that was deactivated earlier', async () => {
+    list.mockResolvedValue(page([makeProduct({ active: false })]))
+    setActive.mockResolvedValue(makeProduct())
+    renderWithProviders(<ProductListPage />)
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Activate' }))
+    await waitFor(() => expect(setActive).toHaveBeenCalledWith('prod-1', true))
   })
 
   it('hides management actions from cashiers', async () => {
@@ -146,6 +163,6 @@ describe('ProductListPage', () => {
     await screen.findByText('Whole Milk 1L')
     expect(screen.queryByRole('link', { name: 'Add product' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 })

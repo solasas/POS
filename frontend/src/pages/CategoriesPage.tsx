@@ -4,6 +4,7 @@ import { CategoryForm } from '../components/categories/CategoryForm'
 import { useToast } from '../hooks/useToast'
 import { Button } from '../components/ui/Button'
 import { Alert, Badge, EmptyState, TableSkeleton } from '../components/ui/feedback'
+import { ConfirmDeleteDialog } from '../components/ui/ConfirmDeleteDialog'
 import { Icon } from '../components/ui/Icon'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Pagination } from '../components/ui/Pagination'
@@ -25,6 +26,7 @@ export default function CategoriesPage() {
   const [status, setStatus] = useState<'all' | 'active' | 'inactive'>('all')
   // undefined = form closed, null = creating, Category = editing
   const [editing, setEditing] = useState<Category | null | undefined>(undefined)
+  const [deleting, setDeleting] = useState<Category | null>(null)
 
   const query = {
     search: search || undefined,
@@ -53,10 +55,23 @@ export default function CategoriesPage() {
     },
   })
 
-  const toggle = useMutation({
-    mutationFn: (category: Category) => categoryService.setActive(category.id, !category.active),
+  const remove = useMutation({
+    mutationFn: (category: Category) => categoryService.remove(category.id),
+    onSuccess: (_, category) => {
+      toast.success(`${category.name} deleted.`)
+      setDeleting(null)
+      if (editing?.id === category.id) setEditing(undefined)
+      // deleting the last row of a later page would leave that page empty
+      if (page > 0 && categories.data?.content.length === 1) setPage(page - 1)
+      refresh()
+    },
+  })
+
+  // categories are deleted rather than deactivated now; this brings back ones deactivated earlier
+  const activate = useMutation({
+    mutationFn: (category: Category) => categoryService.setActive(category.id, true),
     onSuccess: (updated) => {
-      toast.success(`${updated.name} ${updated.active ? 'activated' : 'deactivated'}.`)
+      toast.success(`${updated.name} activated.`)
       refresh()
     },
     onError: (error) => toast.error(errorMessage(error)),
@@ -172,13 +187,25 @@ export default function CategoriesPage() {
                         >
                           Edit
                         </button>
+                        {!category.active && (
+                          <button
+                            type="button"
+                            disabled={activate.isPending}
+                            onClick={() => activate.mutate(category)}
+                            className="rounded-md px-2 py-1 text-[13px] font-medium text-slate-500 hover:bg-slate-200/60 disabled:opacity-40"
+                          >
+                            Activate
+                          </button>
+                        )}
                         <button
                           type="button"
-                          disabled={toggle.isPending}
-                          onClick={() => toggle.mutate(category)}
-                          className="rounded-md px-2 py-1 text-[13px] font-medium text-slate-500 hover:bg-slate-200/60 disabled:opacity-40"
+                          onClick={() => {
+                            remove.reset()
+                            setDeleting(category)
+                          }}
+                          className="rounded-md px-2 py-1 text-[13px] font-medium text-red-600 hover:bg-red-50"
                         >
-                          {category.active ? 'Deactivate' : 'Activate'}
+                          Delete
                         </button>
                       </td>
                     )}
@@ -194,6 +221,18 @@ export default function CategoriesPage() {
             onPageChange={setPage}
           />
         </>
+      )}
+
+      {deleting && (
+        <ConfirmDeleteDialog
+          name={deleting.name}
+          pending={remove.isPending}
+          error={remove.isError ? errorMessage(remove.error) : null}
+          onConfirm={() => remove.mutate(deleting)}
+          onClose={() => setDeleting(null)}
+        >
+          <p>This can't be undone. A category can only be deleted once it has no products.</p>
+        </ConfirmDeleteDialog>
       )}
     </div>
   )

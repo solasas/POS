@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.pos.catalog.entity.Product;
 import com.pos.catalog.entity.UnitOfMeasure;
 import com.pos.catalog.repository.ProductRepository;
+import com.pos.catalog.repository.ProductSpecifications;
 import com.pos.inventory.dto.InventoryItemResponse;
 import com.pos.inventory.dto.InventoryItemResponse.LatestMovement;
 import com.pos.inventory.dto.InventoryItemResponse.StockStatus;
@@ -106,7 +107,7 @@ public class InventoryQueryService {
 
     @Transactional(readOnly = true)
     public Page<InventoryItemResponse> items(ItemFilter f, Pageable pageable) {
-        Specification<Product> spec = (root, query, cb) -> cb.conjunction();
+        Specification<Product> spec = ProductSpecifications.notDeleted();
         if (f.search() != null && !f.search().isBlank()) {
             String pattern = "%" + f.search().trim().toLowerCase()
                     .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";

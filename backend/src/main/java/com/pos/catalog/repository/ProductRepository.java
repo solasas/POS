@@ -24,10 +24,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
     @EntityGraph(attributePaths = "category")
     Page<Product> findAll(Specification<Product> spec, Pageable pageable);
 
-    @Query("select p from Product p join fetch p.category where p.id = :id")
+    @Query("select p from Product p join fetch p.category where p.id = :id and p.deletedAt is null")
     Optional<Product> findByIdWithCategory(UUID id);
 
-    @Query("select p from Product p join fetch p.category where p.barcode = :barcode")
+    @Query("select p from Product p join fetch p.category where p.barcode = :barcode and p.deletedAt is null")
     Optional<Product> findByBarcodeWithCategory(String barcode);
 
     /**
@@ -40,7 +40,7 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
     List<Product> findAllByIdForUpdate(Collection<UUID> ids);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select p from Product p where p.id = :id")
+    @Query("select p from Product p where p.id = :id and p.deletedAt is null")
     Optional<Product> findByIdForUpdate(UUID id);
 
     long countByActiveTrue();
@@ -56,7 +56,9 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
             + "where p.active = true and p.stockQuantity > 0 group by p.unit order by p.unit")
     List<Object[]> unitsOnHand();
 
-    boolean existsByBarcode(String barcode);
+    boolean existsByBarcodeAndDeletedAtIsNull(String barcode);
 
-    boolean existsByBarcodeAndIdNot(String barcode, UUID id);
+    boolean existsByBarcodeAndIdNotAndDeletedAtIsNull(String barcode, UUID id);
+
+    long countByCategoryIdAndDeletedAtIsNull(UUID categoryId);
 }

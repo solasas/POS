@@ -34,7 +34,8 @@ public class Category {
     @Column(columnDefinition = "uuid", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(nullable = false, unique = true, length = 120)
+    /** Unique (ignoring case) among categories that are not deleted. */
+    @Column(nullable = false, length = 120)
     private String name;
 
     @Column(length = 1000)
@@ -43,6 +44,10 @@ public class Category {
     @Builder.Default
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
+
+    /** Set when deleted: the row stays for sales and stock history but is hidden everywhere else. */
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

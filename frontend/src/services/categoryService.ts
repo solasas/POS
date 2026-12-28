@@ -21,4 +21,8 @@ export const categoryService = {
     const { data } = await apiClient.patch<Category>(`/categories/${id}/status`, { active })
     return data
   },
+
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`/categories/${id}`)
+  },
 }
