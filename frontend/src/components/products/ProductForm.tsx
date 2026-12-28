@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '../ui/Button'
 import { Alert } from '../ui/feedback'
@@ -8,7 +8,7 @@ import { productFormSchema, toProductInput } from '../../validation/product'
 import type { ProductFormValues } from '../../validation/product'
 import { UNITS } from '../../types/api'
 import type { Category, Product, ProductInput } from '../../types/api'
-import { UNIT_LABELS } from '../../utils/format'
+import { formatMoney, UNIT_LABELS } from '../../utils/format'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 
@@ -54,11 +54,17 @@ export function ProductForm({ categories, product, onSubmit, onCancel }: Product
     register,
     handleSubmit,
     setError,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
     defaultValues: defaults(product),
   })
+
+  // allowed (clearance sales happen), but usually a typo or the price of a whole box
+  const [price, costPrice] = useWatch({ control, name: ['price', 'costPrice'] })
+  const lossPerUnit = Number(costPrice) - Number(price)
+  const sellsAtLoss = price.trim() !== '' && lossPerUnit > 0
 
   const submit = handleSubmit(async (values) => {
     setFormError(null)
@@ -133,6 +139,12 @@ export function ProductForm({ categories, product, onSubmit, onCancel }: Product
             {...register('costPrice')}
           />
         </div>
+        {sellsAtLoss && (
+          <p role="status" className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Cost is higher than the selling price: you would lose {formatMoney(lossPerUnit)} on each one sold. Enter the
+            cost of one unit, not the whole box or delivery.
+          </p>
+        )}
       </Section>
 
       <Section title="Stock" description="When quantity falls to the threshold, the product is flagged for restocking.">
