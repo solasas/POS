@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { Alert, Badge, EmptyState, TableSkeleton } from '../components/ui/feedback'
+import { ConfirmDeleteDialog } from '../components/ui/ConfirmDeleteDialog'
 import { Icon } from '../components/ui/Icon'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Pagination } from '../components/ui/Pagination'
@@ -40,6 +41,7 @@ export default function ProductListPage() {
   const page = Math.max(Number(params.get('page') ?? '1') - 1, 0) || 0
 
   const [adjusting, setAdjusting] = useState<Product | null>(null)
+  const [deleting, setDeleting] = useState<Product | null>(null)
   const [searchText, setSearchText] = useState(search)
   const debouncedSearch = useDebouncedValue(searchText, 300)
 
@@ -79,20 +81,30 @@ export default function ProductListPage() {
     queryFn: () => categoryService.list({ size: 100 }),
   })
 
-  const toggleStatus = useMutation({
-    mutationFn: (product: Product) => productService.setActive(product.id, !product.active),
+  const refresh = () => {
+    for (const key of ['products', 'dashboard', 'pos', 'inventory']) queryClient.invalidateQueries({ queryKey: [key] })
+  }
+
+  const remove = useMutation({
+    mutationFn: (product: Product) => productService.remove(product.id),
+    onSuccess: (_, product) => {
+      toast.success(`${product.name} deleted.`)
+      setDeleting(null)
+      // deleting the last row of a later page would leave that page empty
+      if (page > 0 && products.data?.content.length === 1) update({ page: String(page) }, false)
+      refresh()
+    },
+  })
+
+  // products are deleted rather than deactivated now; this brings back ones deactivated earlier
+  const activate = useMutation({
+    mutationFn: (product: Product) => productService.setActive(product.id, true),
     onSuccess: (updated) => {
-      toast.success(`${updated.name} ${updated.active ? 'activated' : 'deactivated'}.`)
-      queryClient.invalidateQueries({ queryKey: ['products'] })
-      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      toast.success(`${updated.name} activated.`)
+      refresh()
     },
     onError: (error) => toast.error(errorMessage(error)),
   })
-
-  const handleToggle = (product: Product) => {
-    if (product.active && !window.confirm(`Deactivate "${product.name}"?`)) return
-    toggleStatus.mutate(product)
-  }
 
   const filtersActive = Boolean(search || categoryId || status !== 'all' || lowStock)
   const selectClass =
@@ -281,13 +293,25 @@ export default function ProductListPage() {
                           >
                             Stock
                           </button>
+                          {!product.active && (
+                            <button
+                              type="button"
+                              disabled={activate.isPending}
+                              onClick={() => activate.mutate(product)}
+                              className="rounded-md px-2 py-1 text-[13px] font-medium text-slate-500 hover:bg-slate-200/60 disabled:opacity-40"
+                            >
+                              Activate
+                            </button>
+                          )}
                           <button
                             type="button"
-                            disabled={toggleStatus.isPending}
-                            onClick={() => handleToggle(product)}
-                            className="rounded-md px-2 py-1 text-[13px] font-medium text-slate-500 hover:bg-slate-200/60 disabled:opacity-40"
+                            onClick={() => {
+                              remove.reset()
+                              setDeleting(product)
+                            }}
+                            className="rounded-md px-2 py-1 text-[13px] font-medium text-red-600 hover:bg-red-50"
                           >
-                            {product.active ? 'Deactivate' : 'Activate'}
+                            Delete
                           </button>
                         </div>
                       </td>
@@ -314,12 +338,27 @@ export default function ProductListPage() {
           onAdjusted={(movement) => {
             toast.success(`${adjusting.name}: stock is now ${movement.stockAfter}.`)
             setAdjusting(null)
-            queryClient.invalidateQueries({ queryKey: ['products'] })
-            queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-            queryClient.invalidateQueries({ queryKey: ['pos'] })
-            queryClient.invalidateQueries({ queryKey: ['inventory'] })
+            refresh()
           }}
         />
+      )}
+
+      {deleting && (
+        <ConfirmDeleteDialog
+          name={deleting.name}
+          pending={remove.isPending}
+          error={remove.isError ? errorMessage(remove.error) : null}
+          onConfirm={() => remove.mutate(deleting)}
+          onClose={() => setDeleting(null)}
+        >
+          {deleting.stockQuantity > 0 && (
+            <p className="font-medium text-ink">
+              You still have {formatQuantity(deleting.stockQuantity)} {UNIT_SHORT[deleting.unit]} in stock.
+            </p>
+          )}
+          <p>It will be removed from products, inventory and the point of sale. This can't be undone.</p>
+          <p>Past bills and sales totals stay as they are.</p>
+        </ConfirmDeleteDialog>
       )}
     </div>
   )
