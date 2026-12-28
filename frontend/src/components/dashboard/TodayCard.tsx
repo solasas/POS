@@ -20,8 +20,9 @@ export function TodayCard({ summary, loading }: TodayCardProps) {
   const total = summary?.grandTotal ?? 0
   const bills = summary?.saleCount ?? 0
   const average = bills > 0 ? total / bills : 0
-  // cost and profit come back only for managers and admins
-  const showProfit = summary?.profit !== null && summary?.profit !== undefined
+  // profit comes back only for managers and admins; a loss is left out rather than shown as negative profit
+  const profit = summary?.profit ?? null
+  const showProfit = profit !== null && profit >= 0
   // the till screen may face customers: profit stays masked until a manager asks for it
   const [revealed, setRevealed] = useState(false)
 
@@ -63,10 +64,10 @@ export function TodayCard({ summary, loading }: TodayCardProps) {
               </dt>
               <dd
                 className={`num mt-0.5 font-display text-2xl font-semibold ${
-                  !revealed ? 'text-slate-400' : (summary?.profit ?? 0) < 0 ? 'text-red-600' : 'text-success'
+                  revealed ? 'text-success' : 'text-slate-400'
                 }`}
               >
-                {loading ? '—' : revealed ? formatMoney(summary?.profit ?? 0) : '₹ ••••'}
+                {loading ? '—' : revealed ? formatMoney(profit) : '₹ ••••'}
               </dd>
             </div>
           )}

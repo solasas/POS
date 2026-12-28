@@ -215,6 +215,25 @@ class NegativeStockBillingIntegrationTest {
                 .andExpect(jsonPath("$.lowStock", equalTo(true)));
     }
 
+    /** Staff often sell a delivery before anyone enters it; profit must count every unit sold, not just tracked ones. */
+    @Test
+    void profitIsRightWhenARestockWasNeverEntered() throws Exception {
+        setSwitch(true);
+        Product p = fixtures.product("10.00", "1");
+        p.setCostPrice(new BigDecimal("6.00"));
+        productRepository.save(p);
+
+        var result = client.checkout(cashierAuth, body("CARD", null, null, p.getId(), 3))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        mockMvc.perform(get("/api/sales/{id}", client.json(result).get("id").asText()).header("Authorization", managerAuth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.costTotal", equalTo(18.0)))
+                .andExpect(jsonPath("$.profit", equalTo(12.0)));
+        assertThat(fixtures.reload(p).getStockQuantity()).isEqualByComparingTo("0");
+    }
+
     @Test
     void whenOnOtherRulesStillApply() throws Exception {
         setSwitch(true);

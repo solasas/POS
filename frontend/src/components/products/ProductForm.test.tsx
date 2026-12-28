@@ -100,4 +100,18 @@ describe('ProductForm', () => {
     expect(screen.getByRole('option', { name: 'Legacy (inactive)' })).toBeInTheDocument()
     expect(screen.getByLabelText('Category')).toHaveValue('cat-3')
   })
+
+  it('warns when the cost is above the selling price, but still allows saving', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    render(<ProductForm categories={categories} product={makeProduct({ price: 35, costPrice: 305 })} onSubmit={onSubmit} onCancel={() => {}} />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('you would lose ₹270.00 on each one sold')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+
+    await user.clear(screen.getByLabelText('Cost price'))
+    await user.type(screen.getByLabelText('Cost price'), '30.50')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
 })
