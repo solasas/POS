@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record StoreProperties(String name, String address, String phone, String taxId, String footer) {
 
     public StoreProperties {
-        name = name == null || name.isBlank() ? "Stockora Supermarket" : name;
+        name = name == null || name.isBlank() ? "VISHNUPRIYA" : name;
         address = address == null ? "" : address;
         phone = phone == null ? "" : phone;
         taxId = taxId == null ? "" : taxId;
