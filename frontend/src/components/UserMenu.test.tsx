@@ -24,7 +24,7 @@ describe('UserMenu', () => {
     expect(screen.getByText('Mia Shah')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('menuitem', { name: /Sign out/ }))
     expect(logout).not.toHaveBeenCalled()
-    expect(screen.getByText('Sign out of Stockora?')).toBeInTheDocument()
+    expect(screen.getByText('Sign out of VISHNUPRIYA?')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(logout).not.toHaveBeenCalled()

@@ -5,7 +5,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { Alert } from '../components/ui/feedback'
 import { TextField } from '../components/ui/fields'
-import { Wordmark } from '../components/ui/Logo'
+import { STORE_NAME, Wordmark } from '../components/ui/Logo'
 import { authService } from '../services/authService'
 import { toApiError } from '../services/errors'
 import { useAuthStore } from '../store/authStore'
@@ -106,7 +106,7 @@ export default function LoginPage() {
       </main>
 
       <footer className="flex flex-wrap justify-between gap-3 border-t border-slate-200 px-8 py-[18px]">
-        <span className="font-mono text-xs text-slate-400">© {new Date().getFullYear()} STOCKORA</span>
+        <span className="font-mono text-xs text-slate-400">© {new Date().getFullYear()} {STORE_NAME}</span>
         <span className="text-[13px] text-slate-600">Need access? Contact your store admin.</span>
       </footer>
     </div>

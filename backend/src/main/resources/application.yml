@@ -44,7 +44,7 @@ pos:
       admin-max-percent: ${DISCOUNT_ADMIN_MAX_PERCENT:100}
   # Printed on receipts.
   store:
-    name: ${STORE_NAME:Stockora Supermarket}
+    name: ${STORE_NAME:VISHNUPRIYA}
     address: ${STORE_ADDRESS:}
     phone: ${STORE_PHONE:}
     tax-id: ${STORE_TAX_ID:}
