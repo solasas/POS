@@ -30,10 +30,11 @@ describe('TodayCard', () => {
     expect(screen.getByText('Average bill')).toBeInTheDocument()
   })
 
-  it('shows a loss in red', async () => {
+  it('never shows a negative profit', () => {
     render(<TodayCard summary={{ ...base, costTotal: 1500, profit: -250 }} loading={false} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Show' }))
 
-    expect(screen.getByText('-₹250.00')).toHaveClass('text-red-600')
+    expect(screen.queryByText('Profit')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Show' })).not.toBeInTheDocument()
+    expect(screen.getByText('Average bill')).toBeInTheDocument()
   })
 })
