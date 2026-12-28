@@ -37,7 +37,7 @@ function ProfitBox({ costTotal, profit }: { costTotal: number; profit: number })
       <Line label="Cost of goods" value={formatMoney(costTotal)} />
       <div className="flex justify-between text-sm font-semibold">
         <dt className="text-slate-700">Profit</dt>
-        <dd className={`num ${profit < 0 ? 'text-red-600' : 'text-success'}`}>{formatMoney(profit)}</dd>
+        <dd className="num text-success">{formatMoney(profit)}</dd>
       </div>
       <p className="text-[11px] leading-snug text-slate-500">Sales excluding tax, less the cost price recorded when this was sold.</p>
       <button type="button" onClick={() => setRevealed(false)} className="text-[12px] font-medium text-link hover:underline">
@@ -134,7 +134,8 @@ export default function SaleDetailPage() {
                 <Line label={sale.data.pricesIncludeTax ? 'Tax (included)' : 'Tax'} value={formatMoney(sale.data.taxTotal)} />
                 <Line label="Total" value={formatMoney(sale.data.grandTotal)} strong />
               </dl>
-              {sale.data.profit !== null && sale.data.costTotal !== null && (
+              {/* a sale made at a loss shows neither figure, so no negative profit appears */}
+              {sale.data.profit !== null && sale.data.profit >= 0 && sale.data.costTotal !== null && (
                 <ProfitBox costTotal={sale.data.costTotal} profit={sale.data.profit} />
               )}
             </section>
